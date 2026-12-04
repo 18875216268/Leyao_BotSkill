@@ -241,7 +241,7 @@ ipconfig /flushdns
 
 | 平台 | 做法 |
 |---|---|
-| WorkBuddy 定时任务 | 新建每周循环任务，工作目录设为技能包根，任务内容按上节流程执行（本节流程可作 prompt 主体） |
+| Agent 平台定时任务（WorkBuddy 或其他 agent 软件） | 新建每周循环任务，工作目录设为技能包根，任务内容按上节流程执行（本节流程可作 prompt 主体）；只要支持「定时触发 + 自然语言 prompt」即可，不绑定具体产品 |
 | Windows 任务计划程序 | 每周触发一次：`git -C <技能包> fetch` → `git -C <技能包> pull --ff-only`，随后跑 `python -S evolution/runtime/eval.py` |
 | Linux / macOS cron | `0 9 * * 1 cd <技能包> && git fetch && git pull --ff-only && python -S evolution/runtime/eval.py` |
 
