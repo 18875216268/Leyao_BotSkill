@@ -68,11 +68,11 @@
 > **定位**：自营活动在 PMS 侧的**读取（查询）/ 写入 / 导出**完整出口。SCM 侧下架/重上架/运营策略被自动运营拦截、限购/控销字段"返回成功但不落库"时，走本文接口。
 摇钱树账号不走本文（摇钱树 SCM 侧真实生效）。
 > **配套**：`../scm_a商品/自营/scmzy_商品列表商品查询.md`（SCM 读）、`../scm_a商品/自营/scmzy_商品列表活动修改.md`（SCM 写，其 `转PMS` 标记指向本文）、`../scm_a商品/自营/scmzy_商品列表_参数表.md`（字段台账）。
-> **请求体系独立**：PMS 主机 `https://pms.ysbang.cn`（部分微服务在 `pms.leyopharm.com`），登录由 `python scm.py pms-login` 子进程委托主技能 PMS 登录器完成、本资产 `core/pms_client.py` 只读消费凭证（CLI：`python scm.py pms-login` / `pms-status`）；与 SCM 的主机、凭证、请求形态**完全独立**，勿混用。
-> **请求直连**：业务请求直连 PMS 官方主机，按本文 §1.2 的请求形态构造；路径与版本以本文接口表为准。
-> **范围说明**：本文只覆盖**商品活动管理**页。**出库统计**属数据板块（`references/` 暂无该板块文档），不在本文范围。
-> **路径基准**：`references/…`、`SKILL.md` 相对技能包根（本资产根）；同目录文档用文件名互引（`scmyqs_main.md`、`pms_d板块知识库.md`、`pms_d1出库统计PRO.md`、`pms_d2促销毛利管理.md`）。
-> **账号一律动态取得**：`providerId` 由 PMS 凭证（`core/pms_client.py` 只读消费）给出（字符串型），**文档与脚本都不得硬编码具体账号/公司 ID**。
+> **请求体系独立**：PMS 主机 `https://pms.ysbang.cn`（部分微服务在 `pms.leyopharm.com`），登录走 `数据查询/契约/auth/pms_0登录器.py`、凭证由 `查询引擎/执行器核心.py` 的 `load_cred` 统一加载（CLI：`pms_0登录器.py --reuse` 扫码 / `--status` 校验）；与 SCM 的主机、凭证、请求形态**完全独立**，勿混用。
+> **请求直连**：业务请求直连 PMS 官方主机，按本文 `#### 1. 通用约定` 的请求形态构造；路径与版本以本文接口表为准。
+> **范围说明**：本文只覆盖**商品活动管理**页；**出库统计**见同目录 `pms_d1出库统计PRO.md`，不在本文范围。
+> **路径基准**：`references/…`、`SKILL.md` 相对技能包根；同目录文档用文件名互引（`scmyqs_main.md`、`pms_d板块知识库.md`、`pms_d1出库统计PRO.md`、`pms_d2促销毛利管理.md`）。
+> **账号一律动态取得**：`providerId` 由 PMS 凭证（经 `查询引擎/执行器核心.py` 的 `load_cred` 加载）给出（字符串型），**文档与脚本都不得硬编码具体账号/公司 ID**。
 
 ---
 
@@ -91,9 +91,9 @@
 | ⑦ 发货仓 | `POST https://pms.leyopharm.com/datacenter_pms/web/search/providerWarehouseOption/pv9210` | JSON → `warehouses` |
 
 - **调用入口（禁止自组装登录）**：
-  - CLI（推荐，路径无关）：`python scm.py pms-status`（只校验，不弹窗）/ `python scm.py pms-login`（扫码登录）；
-  - Python 门面：`from core import pms_client` → `pms_client.get_credential()` / `pms_client.verify_credential()`（本资产只读消费凭证，**无** `relogin`/`is_authenticated`——那属 SCM 登录器 `scripts/scm_login.py`）；脚本内用 `pms_client.get_credential(force_relogin=False)` 复用有效凭证；
-  - PMS 登录器实体在 `contracts/auth/pms_0登录器.py`；**Agent 不自行登录**——执行器核心自动调 `--status` 验证 / 失效 `--reuse` 弹窗（见 `contracts/auth/main.md`）。
+  - CLI（推荐）：`python 数据查询/契约/auth/pms_0登录器.py --status`（只校验，不弹窗）/ `--reuse`（有效复用、失效才扫码）；
+  - Python 门面：`查询引擎/执行器核心.py` 的 `load_cred(login_path, account_type)` 统一从登录器加载凭证（只读消费）；登录器自身的 `relogin`/`verify_credential` 等属于 `auth/` 登录器实现，不由本资产直接调用；
+  - PMS 登录器实体在 `task/数据查询/契约/auth/pms_0登录器.py`；**Agent 不自行登录**——执行器核心自动调 `--status` 验证 / 失效 `--reuse` 弹窗（见同目录 `auth/main.md`）。
 - **凭证**：`%LOCALAPPDATA%\pms-operations-query\credential.json`（**与 SCM 的 `scm-operations-query` 分离**）；关键字段 `token`、`headers`、`user{userId,userName,accountNo,account}`、`providers`、`provider_id`（单公司自动确定，多公司留空）、`provider_name`、`warehouses`、`createdAt`/`validatedAt`。
 - **有效期口径**：PMS 凭证**无固定过期时间**（只有 `createdAt`/`validatedAt`），是否有效由远端 `/api/Index/index/v423` 实时校验判定；返回 `reason` 为 `missing`/`invalid`/`expired`/`not_validated`（后者多为网络或限流，**不代表凭证失效**，可重试）。
 - **SCM 与 PMS 凭证互不影响**：登录其一不会覆盖或失效另一个。
@@ -374,11 +374,11 @@
 
 1. 这些是**真实活动写接口**：写前必查现值、留回滚值与审计记录，写后按 §2 复查询核验（`result==1` + `wholesaleStatus`/`offTime` 落库）。
 2. **价格相关**走 W6 快速调价（审批流）或 SCM 整表编辑；**勿臆造价格接口**。
-3. 登录走 `python scm.py pms-login`（子进程委托主技能 PMS 登录器）/ `core.pms_client` 凭证门面，**禁止自组装登录**；业务请求按 §1.2 直连 PMS 官方主机。
+3. 登录走 `数据查询/契约/auth/pms_0登录器.py --reuse`、凭证经 `查询引擎/执行器核心.py` 的 `load_cred` 加载，**禁止自组装登录**；业务请求按 `#### 1. 通用约定` 直连 PMS 官方主机。
 4. 自动运营活动（`operationFlag=1`）下架前**必须先切手动运营**；重上架会强制改运营策略，操作前须确认影响。
 5. 导出是**同步二进制流**，禁止套异步三步链；筛选必须带全。
 6. **测试活动必下架**：为验证产生的活动收尾须复验为已下架，不留活口。
-7. **凭证明文不外传**：`credential.json` 与主技能 PMS 登录器 `--status` 的输出均含 `token`，**不得写入日志、记录区、对话或提交仓库**；对外只报 `account`/`providerId`/`providerName` 等非敏感摘要（`python scm.py pms-status` 已按此脱敏）。
+7. **凭证明文不外传**：`credential.json` 与主技能 PMS 登录器 `--status` 的输出均含 `token`，**不得写入日志、记录区、对话或提交仓库**；对外只报 `account`/`providerId`/`providerName` 等非敏感摘要（`pms_0登录器.py --status` 已按此脱敏）。
 
 **待确认**
 

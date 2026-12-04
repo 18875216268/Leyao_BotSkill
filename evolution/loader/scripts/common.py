@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""共享基础件：路径/运行数据区/本地配置/JSON 读写/文本规范化/相似度/输出。
+"""共享基础件：路径/本地配置/JSON 读写/时间/输出。
 
-红线：本包只放规则、模板与脚本；**运行数据与配置（含秘钥）一律只落外部数据区**（不写包内）。
-数据区解析优先级（**一律归用户数据区，不写包内**）：
-LEYAO_KB_HOME（显式覆盖）→ ~/.leyao-kb（统一落家目录）→ 家目录不可写时才回落 <skill 同级>/.leyao-kb（少见兜底）
+红线：本包只放规则、模板与脚本；运行数据与配置（含秘钥）一律只落外部数据区，不写包内。
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import os
-import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -49,10 +46,7 @@ MEMORY_F = HOME / "memory.jsonl"
 FEEDBACK_F = HOME / "feedback.jsonl"
 REFLECT_F = HOME / "reflect.jsonl"
 CONFIG_F = HOME / "config.local.json"      # 本地配置（敏感/环境参数只存本地；包内零秘钥）
-# 云智库登录态：用户级固定路径（与登录器 `login_leyou_cloud._default_token_file` 为同一常量的
-# 两处定义，互指、含同样的 `LEYOU_CLOUD_HOME` 覆盖；`tests/test_data_area.py` 锁定两处一致）——
-# 三登录器凭证同构（BI/PMS 同为 %LOCALAPPDATA% 用户级目录 + 各自 env 覆盖），工具包独立运行与
-# 框架内共享同一份登录态。
+# 云智库登录态：用户级固定路径，支持 LEYOU_CLOUD_HOME 覆盖；与 BI/PMS/SCM 登录器凭证同构（各自用户级目录，env 覆盖）。
 _leyou_override = os.environ.get("LEYOU_CLOUD_HOME", "").strip()
 if _leyou_override:
     _LEYOU_BASE = Path(_leyou_override).expanduser()
@@ -112,52 +106,6 @@ def read_jsonl(path: Path, limit: int = 0) -> list:
 
 def sha1(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
-
-
-_PUNCT = re.compile(r"[\s，。、；：？！,.;:?!\"'“”‘’（）()\[\]【】<>《》~`]+")
-
-
-def norm_text(text: str) -> str:
-    """规范化：全角→半角、去标点空白、英文小写（保留中文原样）。"""
-    out = []
-    for ch in str(text or ""):
-        code = ord(ch)
-        if 0xFF01 <= code <= 0xFF5E:            # 全角 ASCII → 半角
-            ch = chr(code - 0xFEE0)
-        out.append(ch)
-    s = "".join(out).lower()
-    s = _PUNCT.sub("", s)
-    return s.strip()
-
-
-def tokens(text: str) -> set:
-    """粗分词：中文 2-gram + 英文数字词（无第三方依赖）。"""
-    s = norm_text(text)
-    words = set(re.findall(r"[a-z0-9]{2,}", s))
-    zh = re.sub(r"[a-z0-9]+", "", s)
-    words |= {zh[i:i + 2] for i in range(max(0, len(zh) - 1))}
-    return words
-
-
-def similarity(a: str, b: str) -> float:
-    """无模型依赖的相似度：[0,1]（token Jaccard 与字符 Dice 的较大者）。
-
-    说明：设计 v2 的语义缓存默认走此实现（embedding 版为可选增强）；
-    阈值经 registry.semantic_threshold 配置（默认 0.85），需按真实语料校准。
-    """
-    na, nb = norm_text(a), norm_text(b)
-    if not na or not nb:
-        return 0.0
-    if na == nb:
-        return 1.0
-    ta, tb = tokens(a), tokens(b)
-    jac = len(ta & tb) / max(1, len(ta | tb))
-    if na in nb or nb in na:
-        dice = 2 * min(len(na), len(nb)) / (len(na) + len(nb))
-    else:
-        common = sum(1 for i in range(min(len(na), len(nb))) if na[i] == nb[i])
-        dice = 2 * common / (len(na) + len(nb))
-    return round(max(jac, dice), 4)
 
 
 def age_hours(iso: str) -> float:

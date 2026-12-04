@@ -15,7 +15,6 @@
   python task/数据查询/查询引擎/建索引.py --rename <旧docId> <新docId>
 """
 import argparse
-import hashlib
 import ast
 import json
 import re

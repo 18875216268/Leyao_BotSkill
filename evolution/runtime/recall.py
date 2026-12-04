@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import core
-from core import tokenize, jaccard, unit_id, build_df, bm25_score
+from core import tokenize, unit_id, build_df, bm25_score
 
 USER_HOME = Path(os.environ.get("LEYAO_SEED_HOME") or
                  (Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
@@ -34,8 +34,6 @@ SOURCE_WEIGHT = {"session": 1.3, "feedback": 1.3, "harvested": 1.2,
 EXECUTOR_PRIOR = 1.4
 DECAY_DAYS = 30
 STALE_DAYS = 90
-DEDUP_THRESHOLD = 0.58        # 实测标定：近重复 0.636~0.760，独立 0.054~0.414
-NEAR_DUP_FACTOR = 0.1         # 近重复降权（不物理删除）
 STALE_FACTOR = 0.1            # 退役降权
 REVIEW_FACTOR = 0.5           # 连续 reject 降权
 
@@ -291,6 +289,7 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
                 "permission": o.get("permission_hint"),
             } if (o.get("executor_path") or o.get("action")) else None,
             "unit_id": unit_id(u),
+            "pool_id": o.get("pool_id"),   # pool 来源单元回池核验用；builtin 为 None
             "use_count": hit_uses,
             "kind": o.get("kind"),
             "evidence": None,

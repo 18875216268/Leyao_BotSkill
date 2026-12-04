@@ -1,8 +1,8 @@
 # 自我进化层 · 原生开放进化底座
 
 > v4（2026-12-03）：统一引擎 + 反馈闭环修复 + 近重复抑制 + 真缓存 + evidence + 内嵌 eval。
-> v4.1（2026-12-04）：CLI 统一 `python -S`；执行器结构先验 EXECUTOR_PRIOR=1.4（实测修正，1.3 在当前语料无效）；distill 描述规范化。详见 `03-结果交付区/solution-scorecard-20261203.md`。
-> v4.2（2026-12-04 终审）：修复召回命中 `source/use_count` 归属错位、蒸馏归档 `superseded_by` 悬空；存量 id 回填（备份 `inbox_backup_v42_20261204`）；补强闭环强断言；版本 2.3.1。详见 `03-结果交付区/evolution-final-audit-20261204.md`。
+> v4.1（2026-12-04）：CLI 统一 `python -S`；执行器结构先验 EXECUTOR_PRIOR=1.4；distill 描述规范化。
+> v4.2（2026-12-04 终审）：修复召回命中 `source/use_count` 归属错位、蒸馏归档 `superseded_by` 悬空；存量 id 回填；补强闭环强断言。
 
 ## 定位
 不是"从经验中学几条规定"，而是**开放进化底座**——一切可描述的内容（用户行为、偏好、知识、工具、链路、口径、教训……）都在这里注册、召回、蒸馏、记忆。零 Docker、零模型、零第三方库，纯 Python 标准库实现。
@@ -17,14 +17,13 @@
 - `DISTILL_RULES.md` — 沉淀判据 + 纠错归档（从 MemOS evaluator/feedback 提炼）
 - `register/` — sync_pool（两池同步，已补正文）/ register_task（L2 语义注册）/ verify_integrity（完整性守门）
 - `runtime/` — core.py（共享纯函数：tokenize/jaccard/unit_id/BM25）；recall.py（**唯一检索引擎**：权重+缓存+evidence，命中元数据逐条归属）；memos_client.py（CLI 入口：recall/query/execute/feedback/distill）；session.py（会话池，credit 全池定位回写）；eval.py（内嵌回归）
-- `loader/` — 两池客户端（7 文件：hub 2 命令 + pool + contribute + source_loader + registry + common）
+- `loader/` — 两池客户端（4 个脚本：hub 2 命令 sync/read + pool + registry + common）
 
-## 检索能力（2026-12-04 v4.2 终审）
+## 检索能力
 - 引擎：core.py 单一 BM25+bigram 实现，recall.py 唯一入口（query 为兼容别名）
-- 数据：2598 单元（15 契约 + 46 执行器 + 1093 细节 + 两池 204 + 会话/蒸馏）
-- 效果：eval 13/13（strict 10/10、semantic 2/2、延迟 1）；目标问句"上个月各公司毛利怎么样"top1 已修为 `pms_d2促销毛利管理` 执行器
-- 性能：生产规模热调用 ~90ms（v3 158-375ms）；10k 热 280ms；50k 热 ~0.8-1.3s
-- 零依赖：无 Docker / 无 embedding 模型 / 无向量数据库 / 无 LLM API
+- 数据：统一语义单元（L2 契约/执行器/细节 + 两池 + 会话/蒸馏），数量随使用增长
+- 效果：eval 全项通过（当前 25 项 / strict 22，见下文闭环状态）
+- 零依赖：纯 Python 标准库，无 Docker / 模型 / 向量库 / LLM API
 
 ## 闭环状态（全部实测通过）
 | 环节 | 实现 |
@@ -43,11 +42,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 单一用户区 | L2/L3 共用 `%LOCALAPPDATA%\leyao-seed`，L2 用 `query/` 分区；2.9M 核心索引已迁移并哈希校验；旧 yaobangbang 411M 备份留原地作回滚 |
-| 删除向量分支 | 移除 fastembed / 向量文件 / `--with-vector` / 镜像源.json；BM25+字段兜底成唯一实现；保留 `-S` 启动性能（405ms） |
-| ACTIONS 守门 | AST↔cards 数量守恒 + 逐执行器 doc 对齐 + 源码 sha1 与 exe_hash 锚定；实测篡改执行器即 FAIL（退出码 1） |
-| 路径断裂 | 修复 建索引.py / 改造校验.py / 初始化.py 的 ROOT 指错一级、改造校验.py 的 load_builder 失效、自检.py 在 -S 下误报依赖缺失 |
-| 索引重建 | 全量重建恢复 46 docs / 753 cards / 2320 fields；exe_hash 46/46 对齐；已 import + dump |
+| 单一用户区 | L2/L3 共用 `LEYAO_SEED_HOME`，L2 用 `query/` 分区、L3 用 `os-data/`；核心索引哈希校验一致 |
+| BM25 唯一实现 | BM25 + 字段兜底为唯一检索实现；保留 `-S` 启动 |
+| ACTIONS 守门 | AST↔cards 数量守恒 + 逐执行器 doc 对齐 + 源码 sha1 与 exe_hash 锚定 |
+| 路径统一 | 建索引.py / 改造校验.py / 初始化.py 的 ROOT 统一；自检.py 在 -S 下正确探测依赖 |
+| 索引重建 | 全量重建后 docs/cards/fields 与执行器守恒，exe_hash 对齐；已 import + dump |
 
 ## v2.4.1 → v2.4.2 L4 维护手册（2026-12-04）
 - 新增 `version/MAINTENANCE.md`：目录结构（包内 + 目标机器用户区通用形态）/ 层级架构（L1-L4 + 闭环流 + 守门）/ 依赖环境（环境要求 + 依赖清单 + 安装自检 + pip 钉镜像 + GitHub 钉 IP）/ 更新（口径、地址表、升级与回滚）
@@ -66,6 +65,13 @@
 - §4.3 新增更新触发机制：默认按需升级；可选平台调度器每周定时检查并升级（fetch→比对→查工作区干净→ff-only pull→eval→版本同步，eval 不过回退，不碰用户区）。
 - 设置引导平台无关：Agent 平台定时任务（WorkBuddy 或其他 agent 软件，只要支持「定时触发 + 自然语言 prompt」）/ Windows 任务计划程序 / Linux-macOS cron 三种写法，`<技能包>` 路径由使用者填写，不写本机路径。
 - SKILL.md 加「更新引导」节，指向手册 §4.3；三处版本 2.4.3→2.4.4→2.4.5 同步（2.4.5 把定时任务引导从 WorkBuddy 单一产品泛化为任意 agent 平台）。
+
+## v2.4.6 四层全量审查与整改（2026-12-04）
+- L1：SKILL.md 删除不存在的 `--evidence` 参数、修正 `hub.py` 完整路径、数据边界去掉旧 `kb/`/`auth/`；recall hit 暴露 `pool_id`，打通「命中→回池核验」链路。
+- L2：修复 `反查字段中文名.py` 写回旧路径与假成功、`改造校验.py --snapshot-all` 恒真；`索引源.schema.json` 的 login pattern 对齐真实 `auth/` 路径；查询引擎 `data/` 旧称、未用 import、字段库契约残缺一并清理；契约/扩展资源的 `scm.py`/`0公共/`/`assets/` 等失效旧路径清零。
+- L3：删除断链死模块 `contribute.py`/`source_loader.py`（import 指向不存在的 memory/sources/query_norm，且无调用者），loader 收敛为 `hub sync/read` 只读两命令；清理 common.py 死相似度函数与 embedding 过程描述；UNIT_SCHEMA 引擎归属、EVOLUTION eval 数字、DISTILL_RULES 实测快照统一为当前形态。
+- L4：MAINTENANCE 回滚路径、Python 版本口径、openpyxl 必需性、`-S` 作用范围、模块列表与代码对齐；自检 Python 判定统一为 3.10+。
+- 复测：eval 25/25（strict 22/22）、全 py 语法通过、全 JSON 合法、版本三处一致、完整性守门与自检通过。
 
 ## 边界
 - 蒸馏按 `DISTILL_RULES.md` 判据：纠错类自动蒸馏，非纠错类由 agent 判断写入

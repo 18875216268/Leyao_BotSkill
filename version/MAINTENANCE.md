@@ -21,7 +21,7 @@ Leyao_BotSkill/                      ← 技能根 = 本包，唯一正版
 │   │   ├── 契约/
 │   │   │   ├── references/          口径与 API 契约文档（按板块分目录）
 │   │   │   └── scripts/             执行器薄包装：DOC + ACTIONS
-│   │   ├── 查询引擎/                基础 / 路由 / 字段库 / 建索引 / 初始化 / 自检 / 改造校验 / 执行器核心
+│   │   ├── 查询引擎/                基础 / 路由 / 字段库 / 建索引 / 初始化 / 自检 / 改造校验 / 反查字段中文名 / 执行器核心
 │   │   └── 数据区/                  schema.sql · data.sql · 索引源.schema.json · README.md
 │   └── 扩展资源/方法论/             复盘汇报 / HTML / 思维模型 / 公共技能 / 公共经验
 ├── evolution/                       L3 自我进化层：注册→召回→使用→反馈→蒸馏→归档→退役
@@ -102,13 +102,13 @@ L4 ── 版本事实 + 强断言守门（贯穿全程，不参与数据流）
 | 项 | 要求 | 说明 |
 |---|---|---|
 | Python | 3.10+ | 全链路运行时 |
-| 召回引擎 | 纯标准库 `json/sqlite3/re/math` | L3 零第三方依赖 |
+| 召回引擎 | 纯标准库 `json/re/math/hashlib/pathlib` 等 | L3 零第三方依赖 |
 | 启动方式 | 全包命令固化 `python -S` | 跳过 site 初始化。若目标环境因 `.pth`/`sitecustomize` 注入导致模块找不到，去掉 `-S` 重试即可（等价回退，不改代码）；Windows 下 shebang 不生效，必须在调用处写 `-S` |
 | 存储 | SQLite（标准库自带） | 字段索引 + 倒排，无外部数据库服务 |
 
 ### 3.2 第三方依赖清单（仅 L2 执行器需要）
 
-`-S` 只作用于 L1/L3 常驻命令；真正取数时：
+`-S` 用于全部常驻命令（L1/L2 工具脚本/L3）；仅 L2 执行器由子进程以正常模式加载（不带 `-S`）。真正取数时：
 
 ```
 memos_client execute
@@ -122,7 +122,7 @@ memos_client execute
 |---|---|---|---|
 | `requests` | `requests` | 执行器 HTTP 调用 | 必需（取数） |
 | `Pillow` | `PIL` | 图片处理 | 必需（图片类任务） |
-| `openpyxl` | `openpyxl` | Excel 读写 | 必需（报表类任务） |
+| `openpyxl` | `openpyxl` | Excel 导出/校验 | 报表/导出类任务需要（自检列为可选，缺失只影响 xlsx 导出） |
 | `msoffcrypto-tool` | `msoffcrypto` | 加密 Office 解密 | 可选 |
 | Tcl/Tk（Python 组件） | `tkinter` | BI 登录扫码窗口 | 仅首次登录扫码；CLI 主链路与已落盘凭证不依赖 |
 
@@ -260,8 +260,8 @@ ipconfig /flushdns
 | 场景 | 回滚方式 |
 |---|---|
 | 代码改坏 | 代码退回上一版本号；用户区不需要动 |
-| 用户区索引改坏 | 用 `<LEYAO_SEED_HOME>/query_backup_<日期>/` 覆盖 `query/` |
-| L3 语义单元改坏 | 用 `<LEYAO_SEED_HOME>/os-data/inbox_backup_<日期>/` 覆盖 `inbox/` |
+| 用户区索引改坏 | 用 `<LEYAO_SEED_HOME>/query/backup/` 内变更前的快照覆盖 `query/`（初始化与重建脚本自动写入该目录） |
+| L3 语义单元改坏 | 用变更前人工备份的 inbox 快照覆盖 `os-data/inbox/` |
 | hosts 钉 IP 出问题 | 用 §3.5 的还原命令恢复备份 |
 
-> 备份目录由维护者在变更前按日期创建；回滚时选变更时间点之前的那一份，不要跨版本混用。
+> `query/backup/` 由初始化/重建脚本自动写入；inbox 快照由维护者在变更前自行备份。回滚选变更时间点之前的那一份，不跨版本混用。

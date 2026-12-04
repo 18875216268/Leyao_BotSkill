@@ -555,7 +555,7 @@ def flatten_form(payload: dict):
 
 
 def build_multipart(fields: dict, file_path: Path, file_field: str = "file"):
-    boundary = "----yaobangbang" + hashlib.sha1(file_path.name.encode("utf-8")).hexdigest()[:16]
+    boundary = "----leyao-seed" + hashlib.sha1(file_path.name.encode("utf-8")).hexdigest()[:16]
     buf = io.BytesIO()
     for key, value in fields.items():
         buf.write(f"--{boundary}\r\n".encode("utf-8"))

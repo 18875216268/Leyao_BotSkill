@@ -14,7 +14,7 @@
 
 ## 统一契约（执行器核心依赖）
 
-所有登录器必须保持两个对外契约——`0公共/执行器核心.py` 的黑盒调度依赖它们：
+所有登录器必须保持两个对外契约——`数据查询/查询引擎/执行器核心.py` 的黑盒调度依赖它们：
 
 1. `--status`：只读验证，**绝不弹窗**，stdout 输出含 token 的 JSON（有效则 token 非空）。
 2. `--reuse`：凭证有效则复用，失效则弹**原生扫码窗**（tkinter），落库后退出。
@@ -25,13 +25,13 @@
 
 - 四系统凭证**逐系统独立**，落不同子目录，不得互推互传。
 - SCM 特殊：一次登录双写主凭证 + `accounts/credential_<account>.json` 归档（带 `.lock` 文件锁），`--account` 可切换。
-- 云智库凭证路径在 `loader/scripts/common.py` 有同值定义（由 `loader/tests/test_data_area.py` 锁定一致）——**loader 侧的 `login_leyou_cloud.py` 是独立副本**，服务知识检索，与本目录的 `ly_0登录器.py` 功能等价但各自独立运行（见 05-记录区决策）。
+- 云智库凭证由本目录 `ly_0登录器.py` 自管，落 `%LOCALAPPDATA%\leyou-cloud\leyou_token.json`；L3 知识检索的池客户端与本目录登录器各自独立运行。
 
 ## 调用方
 
-- 34 个执行器：`LOGIN_PATH = ROOT.parent / "auth" / "<系统>_0登录器.py"`（经执行器核心调用）。
-- `0公共/自检.py`：登记四登录器名 + 凭证路径（只读探测）。
-- `0公共/建索引.py`：`AUTH / "<系统>_0登录器.py"` 生成数据契约的 `systems.login` 字段。
+- 44 个执行器：`LOGIN_PATH = ROOT.parent / "auth" / "<系统>_0登录器.py"`（经执行器核心调用）。
+- `数据查询/查询引擎/自检.py`：登记四登录器名 + 凭证路径（只读探测）。
+- `数据查询/查询引擎/建索引.py`：`AUTH / "<系统>_0登录器.py"` 生成数据契约的 `systems.login` 字段。
 
 ## 边界
 

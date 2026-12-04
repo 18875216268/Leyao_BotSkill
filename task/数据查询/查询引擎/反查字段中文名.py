@@ -156,12 +156,14 @@ def main() -> int:
               "chunks_scanned": res.get("scanned", 0), "hits": hits}
 
     if args.apply and args.zh and args.doc:
-        base = Path(__file__).resolve().parents[1]
-        r = subprocess.run([sys.executable, str(base / "0公共" / "建索引.py"),
+        builder = Path(__file__).resolve().parent / "建索引.py"
+        r = subprocess.run([sys.executable, str(builder),
                             "--rename-field", f"{args.field}={args.zh}", "--doc", args.doc],
                            capture_output=True, timeout=120)
         print(f"[写回] {r.stdout.decode('utf-8', 'replace').strip()[:200]}")
-        result["applied"] = True
+        result["applied"] = r.returncode == 0
+        if r.returncode != 0:
+            result["apply_error"] = r.stderr.decode("utf-8", "replace").strip()[-300:]
 
     print(json.dumps(result, ensure_ascii=False)[:2000])
     return 0 if hits else 3

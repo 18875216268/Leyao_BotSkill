@@ -8,7 +8,6 @@
   python task/数据查询/查询引擎/改造校验.py --verify-all            # 全库五处数量对齐
 """
 import argparse
-import hashlib
 import importlib.util
 import json
 import re
@@ -99,9 +98,11 @@ def code_blocks(text):
     return text.count("```") // 2
 
 
-def snapshot(name):
+def snapshot(name, quiet=False):
     md = resolve(name)
     if md is None:
+        if quiet:
+            return {"ok": False, "error": "FILE_NOT_FOUND", "arg": name}
         return out({"ok": False, "error": "FILE_NOT_FOUND", "arg": name}, 2)
     b = load_builder()
     text = md.read_text(encoding="utf-8", errors="ignore")
@@ -118,10 +119,13 @@ def snapshot(name):
         "code_blocks": code_blocks(text),
     }
     jdump(BASE / f"{did}.json", snap)
-    return out({"ok": True, "snapshot": str((BASE / f"{did}.json").relative_to(ROOT)),
-                "doc": did, "field_count": snap["field_count"],
-                "unique_fd_ids": snap["unique_fd_ids"],
-                "sections": snap["sections"], "code_blocks": snap["code_blocks"]})
+    result = {"ok": True, "snapshot": str(BASE / f"{did}.json"),
+              "doc": did, "field_count": snap["field_count"],
+              "unique_fd_ids": snap["unique_fd_ids"],
+              "sections": snap["sections"], "code_blocks": snap["code_blocks"]}
+    if quiet:
+        return result
+    return out(result)
 
 
 def verify(name):
@@ -219,9 +223,11 @@ def main(argv=None):
     if a.snapshot_all:
         res = []
         for md in sorted((REFS / "bi_b摇钱树").glob("*.md")):
-            r = snapshot(md.stem)
-            res.append(json.loads(json.dumps(r if isinstance(r, dict) else {}, ensure_ascii=False)) if isinstance(r, dict) else {})
-        return out({"ok": True, "count": len(res)})
+            r = snapshot(md.stem, quiet=True)
+            res.append(r)
+        ok = all(x.get("ok") for x in res) if res else False
+        failed = [x.get("arg") or x.get("doc") for x in res if not x.get("ok")]
+        return out({"ok": ok, "count": len(res), "failed": failed}, 0 if ok else 4)
     if a.verify:
         return verify(a.verify)
     if a.verify_all:

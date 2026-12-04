@@ -51,16 +51,16 @@
 | 判据（本文档）| ✅ 定义完成，agent 按此判断什么值得沉淀 |
 | feedback 回写 | ✅ `runtime feedback` 写 feedback.jsonl（带时间戳）|
 | 纠错自动蒸馏 | ✅ `runtime distill` 把 reject+note 转成新单元 + 归档旧口径 |
-| 归档过滤 | ✅ `query` 跳过 archived 单元（含重复口径一起归档）|
+| 归档过滤 | ✅ `recall`（含 `query` 别名）跳过 archived 单元（含重复口径一起归档）|
 | 幂等 | ✅ 按 query+note 签名去重，重复跑不产生新单元 |
 | 沉淀执行 | ⚠️ 半自动：agent 判据执行 + 纠错自动蒸馏；非纠错类仍需人工写单元 |
 
-### 实测闭环（2026-12-03）
+### 闭环流程
 ```
-feedback "成本优势率怎么算" --verdict reject --note "应按不含税口径"
-  → distill: processed=1, archived=2（术语版 + 权威口径版两条重复一起归档）
-  → query "成本优势率怎么算": 新口径 top1（68.5分），旧口径全部过滤
-  → 重复 distill: processed=0（幂等）
+feedback "<原问句>" --verdict reject --note "<正确口径>"
+  → distill：生成新单元 + 归档旧口径（含近重复一并归档）
+  → recall "<原问句>"：新口径命中，旧口径被过滤
+  → 重复 distill：processed=0（幂等）
 ```
 
 **产物**：用户区 `os-data/inbox/distilled_units.json`（新单元）+ `distilled_archive.json`（归档记录，可追溯）。

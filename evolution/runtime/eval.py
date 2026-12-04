@@ -276,11 +276,9 @@ def eval_cross_batch_dedup():
 
 
 def eval_single_user_home():
-    """架构收口守门：用户区唯一 + 向量兼容路径零残留（v4.3 新增）。
+    """架构收口守门：用户区唯一 + 向量兼容路径零残留。
 
-    此前 L2 用 yaobangbang、L3 用 leyao-seed 两套根；向量路径靠
-    try/except + 降级存活，实际 46 文档下无收益却每次加载模型约 5s。
-    此断言让"路径回退"和"兼容路径复活"都变成 eval 失败。
+    此断言让"第二套用户区复活"和"向量兼容路径复活"都变成 eval 失败。
     """
     import ast
     import re

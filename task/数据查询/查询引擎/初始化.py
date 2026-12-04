@@ -7,17 +7,15 @@
 用法：
   python -S task/数据查询/查询引擎/初始化.py --restore   # 首次/换机：schema + data.sql → 运行时 .db
   python task/数据查询/查询引擎/初始化.py --restore --force   # 覆盖现有 .db（先自动备份）
-  python -S task/数据查询/查询引擎/初始化.py --dump      # 运行时 .db → data/data.sql（提交前必跑）
+  python -S task/数据查询/查询引擎/初始化.py --dump      # 运行时 .db → 数据区/data.sql（提交前必跑）
   python task/数据查询/查询引擎/初始化.py --import           # 临时 JSON（索引源/字段清单）→ 运行时 .db
   python -S task/数据查询/查询引擎/初始化.py --status           # 看状态
 """
 import argparse
 import importlib.util
 import json
-import os
 import shutil
 import sqlite3
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -104,7 +102,7 @@ def restore(force=False):
         return out({"ok": False, "error": "SCHEMA_MISSING", "path": str(P.SCHEMA)}, 2)
     if not P.DUMP.exists():
         return out({"ok": False, "error": "DATA_SQL_MISSING", "path": str(P.DUMP),
-                    "hint": "从别处拷贝 data/data.sql，或先跑 --import"}, 2)
+                    "hint": "从别处拷贝 数据区/data.sql，或先跑 --import"}, 2)
     if P.DB.exists():
         if not force:
             return out({"ok": False, "error": "DB_EXISTS",

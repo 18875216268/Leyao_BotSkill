@@ -41,4 +41,4 @@
 
 - 位置：用户区 `LEYAO_SEED_HOME/os-data/inbox/*.json`（技能更新不覆盖）
 - 生成：register/ 脚本从 L2 资产 + 两池同步生成
-- 检索：runtime/memos_client.py 的 BM25 + 中文 bigram
+- 检索：runtime/recall.py（core.py 的 BM25 + 中文 bigram），memos_client.py 为 CLI 入口

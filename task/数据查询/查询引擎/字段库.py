@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""字段查询（零依赖，读 data/索引.db）。
+"""字段查询（零依赖，读用户区 query/索引.db）。
 
 用法：
   python task/数据查询/查询引擎/字段库.py --search 含税金额
@@ -36,14 +36,17 @@ DB = P.DB
 SCHEMA_DOC = {
     "tables": {
         "docs": {"id": "文档ID", "system": "系统", "board": "板块", "name": "文档名",
-                 "permission": "账号权限", "md": "文档路径", "exe": "执行器路径",
-                 "keywords": "关键词JSON", "summary": "摘要"},
+                 "permission": "账号权限", "url": "接口地址", "md": "文档路径", "exe": "执行器路径",
+                 "doc_hash": "文档哈希", "exe_hash": "执行器哈希", "keywords": "关键词JSON",
+                 "summary": "摘要", "search_text": "检索文本"},
         "cards": {"doc": "文档ID", "action": "动作名", "name": "卡片/接口名",
-                  "cd_id": "卡片ID(BI)", "nfield": "字段数"},
+                  "cd_id": "卡片ID(BI)", "nfield": "字段数", "search_text": "检索文本"},
         "fields": {"doc": "文档ID", "action": "动作名", "name_zh": "中文名", "name_en": "英文key",
                    "fd_id": "字段ID", "fd_type": "类型", "role": "维度|指标", "aggr": "聚合",
-                   "src": "来源", "key_stable": "ID是否稳定", "aliases": "别名JSON",
-                   "translate": "译名来源", "confidence": "置信度", "locked": "人工锁定"},
+                   "src": "来源", "key_stable": "ID是否稳定", "kind": "字段类别",
+                   "aliases": "别名JSON", "translate": "译名来源", "confidence": "置信度",
+                   "locked": "人工锁定", "deprecated": "已废弃", "search_text": "检索文本",
+                   "dyn": "动态字段标记"},
     },
     "hint": "先 --search 找字段；拿到 fd_id 后用于构造 filters[]；src=卡片计算 的不能筛选",
 }

@@ -93,8 +93,8 @@ def install(pkgs: list) -> list:
 
 
 def check_python() -> dict:
-    ok = sys.version_info >= (3, 9)
-    return {"ok": ok, "value": ".".join(map(str, sys.version_info[:3])), "need": ">=3.9"}
+    ok = sys.version_info >= (3, 10)
+    return {"ok": ok, "value": ".".join(map(str, sys.version_info[:3])), "need": ">=3.10"}
 
 
 def check_dependencies(fix: bool, deep: bool = False) -> dict:
@@ -224,14 +224,14 @@ def main() -> int:
 
 def check_index_layer():
     """索引层健康检查（读运行时 .db；全部 WARN，不影响既有功能）"""
-    import importlib.util as _iu, json as _j, sqlite3 as _sq
+    import importlib.util as _iu, sqlite3 as _sq
     _sp = _iu.spec_from_file_location("yb_base", Path(__file__).resolve().parent / "基础.py")
     _P = _iu.module_from_spec(_sp); _sp.loader.exec_module(_P)
     res = []
     if not _P.SCHEMA.exists() or not _P.DUMP.exists():
-        res.append(("WARN", "data/ 缺 schema.sql 或 data.sql", "从仓库恢复"))
+        res.append(("WARN", "数据区/ 缺 schema.sql 或 data.sql", "从仓库恢复"))
     else:
-        res.append(("OK", "data/ 源文件齐全", f"dump {_P.DUMP.stat().st_size // 1024}KB"))
+        res.append(("OK", "数据区/ 源文件齐全", f"dump {_P.DUMP.stat().st_size // 1024}KB"))
     if not _P.DB.exists():
         res.append(("WARN", "运行时 .db 不存在（路由/字段库不可用）",
                     "python task/数据查询/查询引擎/初始化.py --restore"))

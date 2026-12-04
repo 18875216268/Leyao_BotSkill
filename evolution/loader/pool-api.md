@@ -1,9 +1,7 @@
 # 运营知识库（公共池）API 契约
 
-> 实测基线：2026-09-12（HTTP 200 可读；免登录）。
-> ⚠️ **必须带 `User-Agent` 请求头**：裸请求（无 UA）会被边缘层直接拒绝 **403 Forbidden**
-> （实测 2026-09-19）；本 skill 的 `scripts/sources/pool.py` 已统一带 `User-Agent: leyao-knowledge/1.0`——
-> 手工 curl 或其它程序直连时务必带上。
+> ⚠️ **必须带 `User-Agent` 请求头**：裸请求（无 UA）会被边缘层拒绝 403；
+> `scripts/pool.py` 统一带 `User-Agent: leyao-knowledge/1.0`，手工 curl 或其它程序直连时也须带上。
 > **失败重试（抖动 ≠ 不可达）**：连接类错误（`URLError` / 超时 / JSON 截断）按**指数退避**自动重试
 > （0.5s → 1.0s → 2.0s 封顶；尝试次数 = `registry.retry` + 1，当前 2+1 = 3 次）——
 > 数秒级抖动会继续重试**同一个库**；重试耗尽才是真不可达（如实报错 + 建议稍后重试，不静默）。
@@ -52,8 +50,7 @@ GET https://lyzsk.cfdaili.top/api/pool
 
 > 与读路径同源（同端点，`X-Contributor-Token` 头）；**令牌只在本地配置**：数据区 `config.local.json`
 > → `pool.write_token`（不入包/不入仓）。未配置时：显式写动作返回 `NO_WRITE_TOKEN`（不发请求，含配置指引），
-> 采纳上报静默跳过。
-> **默认不写**：提交/注入仅 `contribute` 显式调用；**采纳价值信号**在 `feedback --verdict adopt` 时自动上报（失败静默；`registry.report_adopt=false` 可关）。
+> 当前实现**只读**：`hub.py` 仅用 `index_list`（sync）与 `fetch_by_ids`（read 回池核验），不写池。下表为池服务的写契约，供需要时参考。
 
 | 动作 | 端点 | 字段 | 说明 |
 | --- | --- | --- | --- |
@@ -61,12 +58,8 @@ GET https://lyzsk.cfdaili.top/api/pool
 | 权威注入 | `POST /inject` | title · content · category · kind · quality_score · contributor · distill_type | **仅用户显式要求注入**（authority；不经蒸馏门槛） |
 | 采纳上报 | `POST /adopt` | id | 价值信号（需 token 防伪造；响应含最新 hit/adopt 计数） |
 
-写前**本地质量闸**（`scripts/contribute.py`，对应原机制「验证门禁」的最小可用版）：
-① 记忆已确认（semantic / pool-candidate）且 `fail=0`；② 内容非空且 ≥20 字；
-③ `quality_score` 透明启发式（0.5 起，采纳 +0.1 / 否决 −0.15，钳制 0.3–0.95）。
-`contribute --dry-run` 只打印将发送的 payload、不发起网络写请求。
 **知识永不真删**：池侧废弃走状态标记（维护者操作）。
 
 ## 自建服务说明
 
-公共池由用户方运营（Cloudflare Pages Functions 实现，源码曾随另一包分发：`lyzsk-pages/functions/api/pool/[[path]].js`）。换地址只改 `registry.json` 的 `endpoint`。
+公共池由用户方运营。换地址只改 `registry.json` 的 `endpoint`。

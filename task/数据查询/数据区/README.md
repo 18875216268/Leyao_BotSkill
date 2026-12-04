@@ -7,7 +7,7 @@
 
 | 文件 | 作用 | 可删吗 |
 |---|---|---|
-| `schema.sql` | 建表 + 索引 + 视图（9 表 / 3 视图） | ❌ 删了无法建库 |
+| `schema.sql` | 建表 + 索引 + 视图（7 表 / 3 视图） | ❌ 删了无法建库 |
 | `data.sql` | 字段/文档全量快照（可 diff，改完必须 dump） | ❌ 删了丢数据 |
 | `索引源.schema.json` | 索引源 JSON Schema（契约） | ❌ 契约 |
 
@@ -24,7 +24,7 @@
 ```
 
 > **用户区已统一**：L2 与 L3 共用 `leyao-seed` 根，只按 `query/` 与 `os-data/` 分区，互不覆盖。
-> 旧 `%LOCALAPPDATA%\yaobangbang\` 已弃用（保留作回滚，含 411M 历史备份，不在本包内）。
+> 旧 `%LOCALAPPDATA%\yaobangbang\` 已弃用，旧数据保留在用户本机作回滚，不在本包内。
 > 4 个凭证目录（`bi-operations-query` 等）按业务系统安全隔离，不并入此根，属设计边界。
 
 **检索唯一实现**：BM25（文档级）+ 字段级兜底 → RRF 融合 → 动态截断。
@@ -41,7 +41,7 @@ python -S task/数据查询/查询引擎/初始化.py --restore
 
 ```bash
 python -S task/数据查询/查询引擎/初始化.py --dump
-# 运行时 .db → data/data.sql（排序稳定，git diff 只显示真变化）
+# 运行时 .db → 数据区/data.sql（排序稳定，git diff 只显示真变化）
 ```
 
 忘记 dump 的后果：换机器拿到旧数据。`自检.py` 会检查 `.db` 与 `data.sql` 时间戳，落后则告警。

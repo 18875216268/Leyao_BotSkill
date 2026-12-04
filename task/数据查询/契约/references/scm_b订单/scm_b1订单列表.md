@@ -107,16 +107,12 @@
 > CLI `--param` 支持 JSON 数组/对象（`value` 以 `[`/`{` 开头即按 JSON 解析），但订单时间区间用 start/end 更稳。
 
 ```bash
-# 默认（最近 30 天、页签=配送完成 tab=8）
-python scm.py query --module order --limit 20
+# 先查本执行器支持的 action
+python scripts/scm_b订单/scm_b1订单列表执行器.py --list-actions
 
-# 时间范围 + 客户 + 页签 + 快递单号
-python scm.py query --module order \
-  --param start=<起> --param end=<止> \
-  --param drugStore=<客户编码> --param tabProcessStatus=<页签码> --param logisticsNo=<快递单号>
-
-# 页签计数
-python scm.py query --module order --count
+# 按 action 调用（示例：导出订单列表；具体参数以 --list-actions 为准）
+python scripts/scm_b订单/scm_b1订单列表执行器.py --action export \
+  --set start=<起> --set end=<止> --set drugStore=<客户编码> --dry-run
 ```
 
 > 若返回 `total:0`：先放宽 `--param start=`/`end=` 与 `tabProcessStatus`；实时账号无对应数据时列表为空属正常（字段映射以采集真实响应为准，见 §4）。

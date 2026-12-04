@@ -20,8 +20,7 @@ USER_HOME = Path(os.environ.get("LEYAO_SEED_HOME") or
                  (Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
 INBOX = USER_HOME / "os-data" / "inbox"
 
-REQUIRED = {"description", "trigger", "payload", "tags", "others"}
-DEDUP_THRESHOLD = 0.58   # 实测标定：近重复 0.636~0.760，独立口径 0.054~0.414
+DEDUP_THRESHOLD = 0.58   # 近重复阈值（近重复显著高于独立口径，经语料标定）
 
 
 def now_iso() -> str:
