@@ -187,7 +187,7 @@ Add-Content C:\Windows\System32\drivers\etc\hosts $block -Encoding UTF8
 
 # 3) 刷新 DNS 并验证
 ipconfig /flushdns
-git ls-remote https://github.com/<owner>/<repo>.git HEAD
+git ls-remote https://github.com/18875216268/Leyao_BotSkill.git HEAD
 ```
 
 **还原**（IP 会变，建议每次用前重取；不用时还原）：
@@ -212,14 +212,14 @@ ipconfig /flushdns
 ### 4.1 口径：唯一正版 ≠ 不能更新
 
 - **运行时禁止**：agent 不得自动拉取 / 自动更新 / 自动部署。
-- **维护者可以更新**：本地改包、同步版本、复跑 eval；用户区数据不受影响。
-- **本包无远程更新源**——不从任何仓库自动拉取，升级由维护者人工完成。外部技能/依赖的地址见 `task/扩展资源/方法论/公共技能.md`。
+- **维护者可以更新**：从更新地址获取新版、同步版本、复跑 eval；用户区数据不受影响。
+- **本包以 §4.2 登记的地址为唯一发布源**：运行时不自动拉取，升级由维护者按该地址人工获取。外部技能/依赖的地址见 `task/扩展资源/方法论/公共技能.md`。
 
 ### 4.2 更新地址登记表
 
 | 对象 | 地址 | 说明 |
 |---|---|---|
-| 技能包本体 | **无远程源**（唯一正版，本地维护） | 升级走 §4.4 流程，不拉取 |
+| 技能包本体（唯一正版） | `https://github.com/18875216268/Leyao_BotSkill` | 公开仓库；维护者从该地址人工获取后按 §4.3 升级，运行时不自动拉取 |
 | 外部技能 / 方法论来源 | `task/扩展资源/方法论/公共技能.md` 内登记的 GitHub 仓库 | 逐条登记，不硬编码在框架里 |
 | GitHub IP 数据源 | `https://hosts.gitcdn.top/hosts.json` | 格式见 §3.5；条目动态，以实际返回为准 |
 
