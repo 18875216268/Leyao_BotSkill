@@ -1,7 +1,7 @@
 ---
 name: leyao-botskill
 description: 乐药业务智能技能：数据分析、销售复盘、系统自动化操作与业务知识问答。以原生 BM25 检索引擎 + 统一可描述单元为开放进化底座，零依赖、零 Docker、零模型，按需召回后执行真实业务系统取数。适用于"查数据/做复盘/看口径/走操作链/问制度"等场景。
-version: 2.4.3
+version: 2.4.4
 ---
 
 # 最高准则（每次任务必读 · 不得绕过）
@@ -113,6 +113,12 @@ python -S evolution/runtime/memos_client.py distill             # 落盘
 | 生成（记忆单元）| `LEYAO_SEED_HOME/os-data/inbox/*.json` | 持续进化，技能更新不覆盖 |
 
 用户区默认 `%LOCALAPPDATA%\leyao-seed\`，可用 `LEYAO_SEED_HOME` 覆盖。唯一根下按层分区：`os-data/` 存 L3 记忆单元与反馈，`query/` 存 L2 字段索引与查询 DB。查询引擎为 BM25 + 字段兜底。更多见 `version/MAINTENANCE.md`。
+
+---
+
+## 更新引导
+
+版本维护层的更新触发与设置引导见 `version/MAINTENANCE.md` §4.3：默认按需更新（用户需要时才升级），可选由平台调度器每周定时检查并升级。运行时不自动拉取 / 更新 / 部署；用户区数据不随更新覆盖。
 
 ---
 
