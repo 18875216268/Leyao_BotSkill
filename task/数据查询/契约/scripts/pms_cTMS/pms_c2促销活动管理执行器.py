@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""pms_c2促销活动管理.md 文档级执行器（薄包装；业务逻辑见 references 文档，实现见共享核心）。"""
+from __future__ import annotations
+import sys
+from pathlib import Path
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+sys.path.insert(0,str(ROOT.parent.parent / "查询引擎"))
+from 执行器核心 import main
+
+DOC="pms_c2促销活动管理.md"
+FOLDER="pms_cTMS"
+SYSTEM="pms"
+LOGIN_PATH=ROOT.parent / "auth" / "pms_0登录器.py"
+DOC_PATH=ROOT.parent / "references" / FOLDER / DOC
+DEFAULT_BASE="https://pms.ysbang.cn"
+ACTIONS = {'list': {'method': 'POST',
+          'path': '/operation-service/promotion-activity-export-task/list',
+          'content_type': 'json',
+          'source': 'pms_c2促销活动管理.md',
+          'defaults': {'current': 1, 'size': 100, 'fileType': 207}},
+ 'page': {'method': 'POST',
+          'path': '/operation-service/promotion-activity/page/v100',
+          'content_type': 'json',
+          'source': 'pms_c2促销活动管理.md'},
+ 'export': {'method': 'POST',
+            'path': '/pms_operation/web/pms/promotion-activity/export/pv29230',
+            'content_type': 'json',
+            'source': 'pms_c2促销活动管理.md'},
+ 'detail': {'method': 'POST',
+            'path': '/operation-service/promotion-activity/detail/v100',
+            'content_type': 'json',
+            'source': 'pms_c2促销活动管理.md'},
+ 'finish': {'method': 'POST',
+            'path': '/operation-service/promotion-activity/finish/v100',
+            'content_type': 'json',
+            'source': 'pms_c2促销活动管理.md'},
+ 'promotionexpense_export': {'method': 'POST',
+                             'path': '/pms_operation/web/pms/promotion-expense/export/v100',
+                             'content_type': 'json',
+                             'source': 'pms_c2促销活动管理.md'},
+ 'couponStatisticsTable': {'method': 'POST',
+                           'path': '/pms_operation/web/coupon/couponStatisticsTable/pv1070',
+                           'content_type': 'json',
+                           'source': 'pms_c2促销活动管理.md'},
+ 'couponStatisticsExport': {'method': 'POST',
+                            'path': '/pms_operation/web/coupon/couponStatisticsExport/pv1070',
+                            'content_type': 'json',
+                            'source': 'pms_c2促销活动管理.md'},
+ 'prepare_expense': {'method': 'POST',
+                     'path': '/operation-service/promotion-activity/prepare-expense/v100',
+                     'content_type': 'json',
+                     'source': 'pms_c2促销活动管理.md'},
+ 'search_campaigns': {'method': 'POST',
+                      'path': '/operation-service/promotion-activity/search-campaigns/v100',
+                      'content_type': 'json',
+                      'source': 'pms_c2促销活动管理.md'},
+ 'options': {'method': 'POST',
+             'path': '/datacenter_pms/web/pms/user/companyOptions/v100',
+             'content_type': 'json',
+             'source': 'pms_c2促销活动管理.md'},
+ 'userOption': {'method': 'POST',
+                'path': '/datacenter_pms/web/search/userOption/pv28280',
+                'content_type': 'json',
+                'source': 'pms_c2促销活动管理.md'},
+ 'campaigndetailpagebyactivity': {'method': 'POST',
+                                  'path': '/operation-service/promotion-activity/campaign-detail-page-by-activity/v100',
+                                  'content_type': 'json',
+                                  'source': 'pms_c2促销活动管理.md'},
+ 'subsidy_order_page': {'method': 'POST',
+                        'path': '/operation-service/promotion-activity/subsidy-order-page/v100',
+                        'content_type': 'json',
+                        'source': 'pms_c2促销活动管理.md'},
+ 'subsidyorderexport': {'method': 'POST',
+                        'path': '/operation-service/promotion-activity/subsidy-order-export/v100',
+                        'content_type': 'json',
+                        'source': 'pms_c2促销活动管理.md'},
+ 'add': {'method': 'POST',
+         'path': '/operation-service/promotion-activity/add/v100',
+         'content_type': 'json',
+         'source': 'pms_c2促销活动管理.md'},
+ 'promotion_activity': {'method': 'POST',
+                        'path': '/operation-service/promotion-activity/validate-import-file/v100',
+                        'content_type': 'json',
+                        'source': 'pms_c2促销活动管理.md'},
+ 'multi_company_import': {'method': 'POST',
+                          'path': '/operation-service/promotion-activity/multi-company-import/v100',
+                          'content_type': 'json',
+                          'source': 'pms_c2促销活动管理.md'},
+ 'partial_finish': {'method': 'POST',
+                    'path': '/operation-service/promotion-activity/partial-finish/v100',
+                    'content_type': 'json',
+                    'source': 'pms_c2促销活动管理.md'},
+ 'import_goods_template': {'method': 'POST',
+                           'path': '/operation-service/promotion-activity/import-goods-template/v100',
+                           'content_type': 'json',
+                           'source': 'pms_c2促销活动管理.md'},
+ 'selectExportPassword': {'method': 'POST',
+                          'path': '/datacenter_pms/web/exportinfo/selectExportPassword/pv583',
+                          'content_type': 'json',
+                          'source': 'pms_c2促销活动管理.md'},
+ 'updatePasswordNum': {'method': 'POST',
+                       'path': '/datacenter_pms/web/exportinfo/updatePasswordNum/pv4860',
+                       'content_type': 'json',
+                       'source': 'pms_c2促销活动管理.md'},
+ 'selectable_expenses': {'method': 'POST',
+                         'path': '/operation-service/promotion-activity/list-selectable-expenses/v100',
+                         'content_type': 'json'},
+ 'expense_page': {'method': 'POST', 'path': '/operation-service/promotion-expense/page/v100', 'content_type': 'json'}}
+
+if __name__=="__main__":
+    raise SystemExit(main({
+        "doc":DOC,
+        "doc_path":DOC_PATH,
+        "login_path":LOGIN_PATH,
+        "system":SYSTEM,
+        "default_base":DEFAULT_BASE,
+        "actions":ACTIONS,
+    }))

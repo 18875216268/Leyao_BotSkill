@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""scmyqs_商品列表活动修改.md 文档级执行器（从摇钱树聚合器拆分；action 22 个）"""
+from __future__ import annotations
+import sys
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent  # scripts/
+ENGINE = HERE.parent.parent.parent.parent / '查询引擎'
+if not (ENGINE / '执行器核心.py').exists():
+    raise SystemExit(f'找不到 查询引擎（从 {HERE} 定位）')
+sys.path.insert(0, str(ENGINE))
+from 执行器核心 import main
+DOC = 'scmyqs_商品列表活动修改.md'
+FOLDER = 'scm_a商品'
+SYSTEM = 'scm'
+ACCOUNT_TYPE = "摇钱树"  # 权限类型（非账号）；由登录器按类型解析凭证
+LOGIN_PATH = ROOT.parent / 'auth' / 'scm_0登录器.py'
+_board_dir = ROOT / FOLDER
+_sub = HERE.relative_to(_board_dir) if HERE != _board_dir else None
+DOC_PATH = ROOT.parent / 'references' / FOLDER / _sub / DOC if _sub else ROOT.parent / 'references' / FOLDER / DOC
+DEFAULT_BASE = 'https://scm.ysbang.cn'
+COMMON = {'ex': 'goodsOnShelves', 'version': '1.0.3'}
+LOG_DEFAULTS = {'ex': 'shelfModificationRecord', 'account': '', 'drugInfo': '', 'startTime': '@days_ago_30', 'endTime': '@today', 'field': '', 'instrumentGroupId': None, 'provDrugCode': '', 'source': '', 'wholesaleId': ''}
+ACTIONS = {'addWholesale': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/addWholesale', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'getWholesale': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/getWholesale', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'freeShipping_addWholesale': {'method': 'POST', 'path': '/scm-goods/freeShipping/addWholesale', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'editWsDesc': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/editWsDesc', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'editWsPriceTips': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/editWsPriceTips', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'updateLogo': {'method': 'POST', 'path': '/scm-goods/wholesaleDrugOnsale/updateLogo', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'editOrder': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/editOrder', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'editStock2': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/editStock2', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'updateAreaGroupId': {'method': 'POST', 'path': '/scm-goods/wholesaleDrugOnsale/updateAreaGroupId', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'updateStoreTypeGroup': {'method': 'POST', 'path': '/scm-goods/wholesaleDrugOnsale/updateStoreTypeGroup', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'addLadderPrice': {'method': 'POST', 'path': '/scm-promotion/admin/singleCoupon/addLadderPrice', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '仅自营（摇钱树行内「更多」只有 限时特价/上传药检/查看追溯码，无阶梯价入口）', 'delegate_hint': '阶梯价为自营专属能力（自营界面有入口）。摇钱树是否可用未用摇钱树账号实测；文档见 §3.2.1。'}, 'upload2Local': {'method': 'POST', 'path': '/scm-base/common/upload2Local', 'content_type': 'multipart', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'editMaxAmountPerStore': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/editMaxAmountPerStore', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '仅摇钱树（自营不生效，请按 PMS 活动管理及其执行器处理）', 'delegate_hint': '自营此字段不落库（返回成功但不持久化）。请用 pms_d3 其文档 §3.5（W4 update_limit）'}, 'getCanUploadPic': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/getCanUploadPic', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'editSalePrice': {'method': 'POST', 'path': '/scm-goods/wholesaleDrug/editSalePrice', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'getLadderPriceInfo': {'method': 'POST', 'path': '/scm-promotion/admin/singleCoupon/getLadderPriceInfo', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'checkPriceAct': {'method': 'POST', 'path': '/scm-goods/drug/checkPriceAct', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'scope': '通用'}, 'es2_batchEdit': {'method': 'POST', 'path': '/scm-goods/WholesaleDrugES2/batchEdit', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'desc': '批量编辑（ES2）', 'note': '由 SCM 前端 JS 逆向补全（main-ebcb9486.js）', 'scope': '通用'}, 'es2_getPackageMainIds': {'method': 'POST', 'path': '/scm-goods/WholesaleDrugES2/getPackageMainIds', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'desc': '获取套餐主ID', 'note': '由 SCM 前端 JS 逆向补全（main-ebcb9486.js）', 'scope': '通用'}, 'es2_markThirdFr': {'method': 'POST', 'path': '/scm-goods/WholesaleDrugES2/markThirdFr', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'desc': '标记第三方运费', 'note': '由 SCM 前端 JS 逆向补全（main-ebcb9486.js）', 'scope': '通用'}, 'es2_unmarkThirdFr': {'method': 'POST', 'path': '/scm-goods/WholesaleDrugES2/unmarkThirdFr', 'content_type': 'json', 'source': 'scmyqs_商品列表活动修改.md', 'desc': '取消第三方运费标记', 'note': '由 SCM 前端 JS 逆向补全（main-ebcb9486.js）', 'scope': '通用'}, 'editPrices': {'path': '/scm-goods/wholesaleDrug/editPrices', 'method': 'POST', 'content_type': 'json', 'defaults': {}, 'note': '改价（独立接口）。必传 `id`（=活动ID，不是 wholesaleId）。实测假 ID 返回 40003 修改价格失败（接口通）；真实改价推荐走 addWholesale(mode=edit) 或 PMS 快速调价', 'source': 'scmyqs_商品列表活动修改.md'}}
+if __name__ == '__main__':
+    raise SystemExit(main({'doc': DOC, 'doc_path': DOC_PATH, 'login_path': LOGIN_PATH, 'system': SYSTEM, "account_type": ACCOUNT_TYPE, 'default_base': DEFAULT_BASE, 'actions': ACTIONS, 'common': COMMON}))

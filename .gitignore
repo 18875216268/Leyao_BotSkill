@@ -1,0 +1,18 @@
+# Python 运行产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 开发过程备份（不随技能分发）
+evolution/runtime/_backup_*/
+*_backup_*/
+*.bak
+
+# 历史测试快照（含本机路径，非技能本体）
+TEST_REPORT.md
+
+# 本地IDE/系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

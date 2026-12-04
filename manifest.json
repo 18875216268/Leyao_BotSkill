@@ -1,0 +1,42 @@
+{
+  "name": "leyao-botskill",
+  "version": "2.4.3",
+  "description": "乐药业务智能技能：原生 BM25 内核 + 四层架构，零依赖零 Docker",
+  "layers": [
+    {
+      "id": "main",
+      "path": "SKILL.md",
+      "role": "入口层：最高准则 + 标准调用链 + 四层导航"
+    },
+    {
+      "id": "task",
+      "path": "task/",
+      "role": "任务处理层：干活资产的物理本体（数据查询：契约/查询引擎/数据区 + 扩展资源）"
+    },
+    {
+      "id": "evolution",
+      "path": "evolution/",
+      "role": "自我进化层：原生内核（纯标准库）——统一单元注册 + BM25 召回 + 沉淀判据；含 register/runtime/loader + UNIT_SCHEMA.md + DISTILL_RULES.md"
+    },
+    {
+      "id": "version",
+      "path": "version/",
+      "role": "版本维护层：版本声明 + 维护手册（目录结构/层级架构/依赖环境/更新与 GitHub 钉 IP）+ 禁止绕过；事件驱动，运行时不拉取/不更新/不部署"
+    }
+  ],
+  "data_boundary": {
+    "built_in": ["task/", "evolution/", "SKILL.md", "manifest.json", "version/"],
+    "external": "LEYAO_SEED_HOME (默认 %LOCALAPPDATA%\\leyao-seed)",
+    "generated": "LEYAO_SEED_HOME/os-data/inbox/*.json（统一单元持续进化，技能更新不覆盖）",
+    "rule": "换一台机器就变的东西，不进技能包"
+  },
+  "os": {
+    "engine": "v4 统一 BM25+bigram（core.py 单一实现，recall.py 唯一引擎，query 为兼容别名）",
+    "model": "开放进化底座：统一可描述单元 {description,trigger,payload,tags,others}",
+    "lifecycle": "注册→召回→使用(credit 全池)→反馈→蒸馏→归档→退役，全链路闭环已验证",
+    "boundary": "语义进 OS，本体留 L2",
+    "v4_features": ["索引缓存(cache/index.json,资产hash失效)", "近重复抑制(Jaccard 0.58,标duplicate_of不删)", "evidence(corpus_missing/query_mismatch)", "内嵌eval(强断言)", "退役/漂移降权"],
+    "evidence": "2026-12-04 v2.4.3：技能文档只陈述当前形态与使用规则，清除开发过程取舍/对比解释/本机快照；L4 手册含目录结构、层级架构、依赖环境（安装修复 + pip 钉镜像 + GitHub 钉 IP）、更新与回滚；eval 全部断言通过、版本一致性通过；架构收口见 03-结果交付区/architecture-consolidation-20261204.md"
+  },
+  "compatibility": "Python 3.10+（纯标准库）；无需 Docker / 模型 / 向量库 / 外部服务"
+}

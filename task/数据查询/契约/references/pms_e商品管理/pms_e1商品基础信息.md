@@ -1,0 +1,319 @@
+# 商品基础信息 API（仅自营）
+
+## 1. 文档信息
+
+### 1.1 站点信息
+
+| 项 | 值 |
+|---|---|
+| 系统 | PMS 药师帮统一商品采购平台 |
+| 板块名称 | 商品基础信息 |
+| 页面 URL | `https://pms.ysbang.cn/#/goods-management/variety` |
+| 账号权限 | 仅自营 |
+| 登录鉴权 | `python auth/pms_0登录器.py --reuse`；执行器自动读凭证并注入 `token/__module__/module/appversion/platform/timestamp` |
+| CLI 执行命令 | `python scripts/pms_e商品管理/pms_e1商品基础信息执行器.py --list-actions`（查 action）<br>`python scripts/pms_e商品管理/pms_e1商品基础信息执行器.py --action <name> --set k=v [--dry-run] [--out f]` |
+| 说明 | 商品基础信息（pms_e商品管理）；完整参数与限制见下文各章节 |
+
+**补充**
+
+> **仅自营可用**。页面：`https://pms.ysbang.cn/#/goods-management/variety`。模块：`variety_data`。本页一次读全。
+> **动态数据原则**
+> - `providerId/warehouseId/userId/token/buildTime` 均来自当前登录态或登录器，不写死。
+> - **模板是动态账号数据**：必须调用 `getMerpDruginfoTem/v8100` 获取当前账号模板。`temId=-1/-2/-3` 是前端内置语义；正整数 `temId` 及 `selectField` 是账号快照，换账号/权限后可能不同。
+> - 动态候选（负责人、客户、商品、标签、地区、仓库）以接口返回为准；本文枚举中的实测数量只是当前账号快照。
+
+### 1.2 文档全景图
+
+| 层级 | 位置 | 内容 |
+|---|---|---|
+| 一级 | §2 | 信息查询 |
+| 二级 | §2.1 | 主查询 |
+| 二级 | §2.2 | 筛选控件 |
+| 二级 | §2.3 | 字典接口 |
+| 二级 | §2.4 | 顶部卡片与快捷区间 |
+| 二级 | §2.5 | 字段配置 |
+| 一级 | §3 | 业务操作 |
+| 二级 | §3.1 | 表格常规操作 |
+| 二级 | §3.2 | 平台数据 / 市场数据 |
+| 二级 | §3.3 | 销售趋势 |
+| 二级 | §3.4 | 更多报价 |
+| 一级 | §4 | 数据导出 |
+| 二级 | §4.1 | 分支 |
+| 二级 | §4.2 | 模板（动态账号数据） |
+| 二级 | §4.3 | 任务中心 |
+| 一级 | §5 | 字段对照 |
+| 二级 | §5.1 | 成功码与限制 |
+| 二级 | §5.2 | 主查询响应原始字段 |
+| 二级 | §5.3 | 字段配置分组 |
+| 一级 | §6 | 问题处理 |
+| 二级 | §6.1 | 基本说明 |
+| 二级 | §6.2 | 核心原则 |
+
+## 2. 信息查询
+
+
+### 2.1 主查询
+
+`POST /api/Drugs/myDrugsInfoV2/v25110`，`application/x-www-form-urlencoded`。
+
+基准参数结构：
+
+```text
+page=<页码>&pageSize=<每页条数>&sortField=<排序字段>&sortType=desc/asc&
+providerId=<当前公司>&warehouseId=<仓库>&uid=<品种负责人>&operatorId=<运营负责人>&
+bpManager=<厂牌项目经理>&introducerId=<引入人>&drugId=<药师帮ID>&spuCode=<SPU>&
+drugKeyword=<商品关键词>&factory=<厂家>&enterprise=<厂牌营销方>&approval=<批准文号>&
+busiFlag[0..6]=<业务标签>&settleFlag=<结算标签>&checkFlag[0]=<考核标签>&
+isOutOfStock=<是否缺货>&validDateNum=<效期天数>&noSale=<无动销天数>&
+stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmSpuCode=<SPU>
+```
+
+公共参数由请求层注入：`token/__module__=variety_data/module/appVersion=14.30.1/platform/timestamp/buildTime`。分页默认 `page=1&pageSize=10`。排序默认 `sortField=sales30&sortType=desc`。计数接口：`POST /api/Drugs/myDrugsInfoCountV2/v2510`。
+
+### 2.2 筛选控件
+
+| 控件 | 字段 | 默认/选项 | 来源 |
+|---|---|---|---|
+| 品种负责人 | `uid` | 空 | `getChildrenValidUser/v7160`，`userType=contactor` |
+| 运营负责人 | `operatorId` | 空 | 同上，`userType=operator` |
+| 厂牌项目经理 | `bpManager` | 空 | `bpManagerChooseList/v15120` |
+| 引入人 | `introducerId` | 空 | 源码字段名，字典未证实 |
+| 药师帮ID | `drugId` | 文本 | — |
+| 商品 | `drugKeyword` | 名称/编码 | — |
+| 厂家 | `factory` | 远程 | `searchFactory/v370` |
+| SPU编码 | `spuCode` | 远程/文本 | — |
+| 厂牌营销方 | `enterprise` | 远程/文本 | — |
+| 批准文号 | `approval` | 文本 | — |
+| 业务标签 | `busiFlag[0..6]` | 默认全选 `1..7` | 首推自动补 `6` |
+| 结算标签 | `settleFlag` | 空 | 静态 |
+| 新品标签 | 未证实 | 空 | 静态标签映射 |
+| 考核标签 | `checkFlag[0]` | `1` | `1考核/2不考核/3不考核审批中` |
+| Top标签 | `topFlag` | `-1Top/-2非Top` | `getTopFlagSelect/v1000` |
+| 平台上架状态 | 可能 `ysbFlag` | 未上架/已上架 | `ysbFlagList/v1000` |
+| 是否缺货 | `isOutOfStock` | 空 | 是/否 |
+| 效期小于 | `validDateNum` | 数字 | — |
+| 无动销大于 | `noSale` | 数字 | — |
+| 库存天数大于 | `stockDay` | 数字 | — |
+| 最后创建采购订单时间 | `lastPchDate` | 日期区间 | — |
+
+### 2.3 字典接口
+
+| 控件 | 接口 |
+|---|---|
+| 负责人 | `/pms-main/drugInfo/getChildrenValidUser/v7160` |
+| 厂牌项目经理 | `/pms-main/drugInfo/bpManagerChooseList/v15120` |
+| Top标签 | `/pms-main/drugInfo/getTopFlagSelect/v1000` |
+| 平台上架状态 | `/pms-main/common/ysbFlagList/v1000` |
+| 仓库 | `/datacenter_pms/web/search/providerWarehouseOption/pv9210` |
+| 供应商 | `/pms-main/common/getMerpProvider/v2460` |
+| 子公司 | `/api/User/getSubProviderList/v370` |
+| 权限类型 | `/pms-main/merpUser/getRoleTypeInfo/v486` |
+
+### 2.4 顶部卡片与快捷区间
+
+`POST /api/Drugs/myDrugsInfoWarning/v370`，参数 `tab/dayCond/providerId/uid`。
+
+| `tab` | 卡片 | 默认 `dayCond` | 响应字段 |
+|---:|---|---:|---|
+| 1 | 滞销 | 30 | `drugCount/rank/stockCost` |
+| 2 | 无动销 | 30 | `newDrugCount/noStockPercent` |
+| 3 | 缺货率 | 30 | `stockCost/purchaseCost` |
+| 4 | 近效期 | 180 | `newDrugCost` |
+
+快捷项：`库存>30天/60天/90天` 实测写 `dayCond=30/60/90`；近效期 `100天内/270天内` 文案来自源码，请求以实际点击为准。
+
+### 2.5 字段配置
+
+读取：`POST /pms-main/drugInfo/getPersonDrugInfoFields/v2010`，`{warehouseId:"0",providerId:<当前公司>}`。  
+写入：`POST /pms-main/drugInfo/setPersonDrugInfoFields/v15120`，`{columnList:[{columnName,isHide,fields:[{fieldName,isHide}]}],warehouseId}`。写入为敏感操作，需用户授权；本板只记录契约。
+
+## 3. 业务操作
+
+
+### 3.1 表格常规操作
+
+| 操作 | 规则 |
+|---|---|
+| 搜索 | 重发 `myDrugsInfoV2`，沿用当前筛选 |
+| 重置 | 前端恢复默认筛选 |
+| 排序 | 写 `sortField/sortType`，默认 `sales30/desc` |
+| 自定义列表 | 14 个字段大类；眼睛图标隐藏/拖拽排序；3 秒 trailing throttle 后写入字段配置 |
+| 录入报价 | 打开 `DialogAdditionalSave`；保存接口 `saveIndividualEnquiry/v940`，写操作，未提交 |
+| 备注 | 打开编辑框；保存 `editNote/v370`，payload `{providerId,provDrugCode,note}`，写操作，未提交 |
+
+### 3.2 平台数据 / 市场数据
+
+打开前先查次数并扣次数：
+
+```text
+POST /api/drugs/getPlatformDataTimes/v394?drugCode=<药品编码>
+POST /api/drugs/getPlatformDataTimes/v394?isAdd=1&drugCode=<药品编码>
+```
+
+响应：`{roleTimes,lessTimes}`；次数和剩余次数均为账号动态数据。
+
+初始化接口：
+
+| 接口 | 参数 | 响应 |
+|---|---|---|
+| `POST /api/Purchase/getVarietyBaseInfo2/v351` | `drugId` | `approval/drugName/factory/spec` |
+| `POST /api/drugs/getDrugRecommendIndex/v394` | `drugId,drugCode` | `index` |
+| `POST /api/Index/getUserAreaGroup/v436` | 公共参数 | `areaId/areaName/areaCode/providerId[]` |
+| `POST /api/statistics/getLineChartDataByDrugId/V436` | `areaCode/areaId/drugId/sourceType` | `pchStoreDataList/pchPriceDataList/pchCostDataList/pchAmountDataList` |
+| `POST /api/statistics/getTopDataByDrugId/V436` | 同上 | `totalCost/percent/totalStoreCnt/avgPrice/dataList[]` |
+| `POST /api/statistics/getMarketOverallDataByDrugId/V436` | 同上 | `sampleStoreCnt/onSaleStoreCnt/salesStoreCnt/pchStoreCnt` 及百分比 |
+| `POST /api/statistics/getDrugSaleStoreNumberForChart/v394` | `id,areaId,countType,dateType,date,dateStart,dateEnd,noBusiOrder,noSecKillOrder,chatType` | `data[]:{date,value,providerValue}` |
+
+控件：日期范围默认近 90 天；统计方式 `天/周/月` 写 `countType=1/2/3`，`dateType=5` 是固定图表维度；`chatType=1..5` 对应五条趋势曲线；市场地区来自 `getUserAreaGroup`。
+
+### 3.3 销售趋势
+
+`POST /api/Statistics/getVarietySaleStatistics/v393`：
+
+```text
+drugId=<药师帮ID>&providerId=<当前公司>&drugCode=<商品编码>&group=<统计方式>&startTime=<yyyyMMdd>&endTime=<yyyyMMdd>
+```
+
+| UI | 请求参数 |
+|---|---|
+| 按天统计 | `group=1` |
+| 按周统计 | `group=2` |
+| 按月统计 | `group=3` |
+
+配套接口：`getVarietyBaseInfo2/v351`、`getProvDrugCodesFromDrugId/v394`。响应 `chart[]:{xKey,amount,money,amountG,moneyG}`，`hasGroupPriv` 是账号权限位。
+
+### 3.4 更多报价
+
+| 区块 | 接口 | 关键参数 |
+|---|---|---|
+| 渠道报价 | `POST /datacenter_pms/web/enquiry/enquiryLeyoSupplierPriceList/pv2960` | `goodsCode,providerId,sortType,excluded,uploadCtimeStart/End` |
+| 历史购进 | `POST /datacenter_pms/web/HistoricalPurchase/listLines/pv3190` | `goodsCode,providerId` |
+| 兄弟公司报价 | `POST /api/purchaseNew/getOtherComLowerPriceList/v940` | `drugId,page,pageSize,order,providerId,leyoDrugCode` |
+| 兄弟公司总数 | `POST /api/purchaseNew/getOtherComLowerPriceCount/v940` | 同上除分页 |
+| 结算方式 | `POST /api/setting/getCloseTypesArr/v437` | 公共参数 |
+
+筛选：报价时间 `近7/14/30/90天`；排序 `按换算价排序/按时间排序`；明细 `包含/不包含剔除明细`。默认实测 `sortType=2`、`excluded=true`。
+
+## 4. 数据导出
+
+
+### 4.1 分支
+
+导出必须先选模板。无模板返回 `请选择导出模板`。
+
+```text
+count = myDrugsInfoCountV2(form + temId)
+if count <= window.MAX_ASYNC_EXPORT_COUNT_VARIETY_DATA || 20000:
+    myDrugsInfoExport/v2510 直接返回文件
+else:
+    addDrugInfoTask/v7220 创建任务
+```
+
+补货模板导出使用 `temId=-3`；大数据走 `addReplenishDrugInfoTask/v18110`。
+
+### 4.2 模板（动态账号数据）
+
+固定语义：
+
+| `temId` | 含义 |
+|---:|---|
+| -1 | 默认模板，前端合成，字段为 `getTemField` 全量叶子 |
+| -2 | 标准询价单模板，只读；服务端可返回 |
+| -3 | 补货模板，按钮硬编码，不出现在模板列表 |
+
+动态契约：
+
+| 接口 | 用途 |
+|---|---|
+| `POST /pms-main/drugInfo/getTemField/v2010` | `{subType,providerId}` → `{field,fieldName,value}`；字段叶子 ID 来源 |
+| `POST /pms-main/drugInfo/getMerpDruginfoTem/v8100` | `{subType}` → `{temId,temName,selectField}`；**当前账号模板列表** |
+| `POST /pms-main/drugInfo/setMerpDruginfoTem/v8100` | 新建/保存模板 |
+| `POST /pms-main/drugInfo/delMerpDruginfoTem/v7160` | `{temId}` 删除模板 |
+
+规则：
+
+- 字段选择是多选级联树；大类值为 `-10/-11/...`，不提交；只提交叶子 `value[]`。
+- 勾大类=该类全部可见叶子；勾 chip=单个字段。
+- 必选叶子 `1/2/3/4/5` 恒禁用：乐药编码、商品编码、商品名称、商品规格、商品厂家。
+- 新建默认 `selectField=[1,2,3,4,5]`；名称必填、trim 后不可重名、最长 20 字；模板上限 10。
+- 导出请求本身只带 `temId`，不带 `selectField`；字段由服务端按模板展开。
+- `subType=0` 对应 `warehouseId="0"`，否则为 `1`。当前账号实测：`subType=0` 返回 3 模板/148 字段；`subType=1` 返回 1 模板/133 字段。**换账号后以接口返回为准，不要复用本文的 temId 快照。**
+
+写入 payload：
+
+```json
+// 新建：temId=-10 时不传 temId
+{"temName":"<名称>","selectField":[1,2,3,4,5],"subType":0}
+
+// 编辑：带 temId
+{"temId":<当前账号模板ID>,"temName":"<名称>","selectField":[1,2,3,4,5],"subType":0}
+
+// 删除
+{"temId":<当前账号模板ID>}
+```
+
+### 4.3 任务中心
+
+`POST /pms-main/merpUser/getExportTaskListByType/v7220`，`{current,size,type}`。任务完成条件 `fileStatus=1 && url`。密码：`getExportPassword/v7220`；查看计数：`updatePasswordNum/v7220`（写操作，需授权）。密码明文不写文档。
+
+#### 5.0 字段获取机制速查
+
+**静态字段**（字段名固定，直接按名取）：
+见 「5. 字段对照」。
+
+**动态字段**（随账号/配置/页签变化）：
+本文标注「**动态**」的字段项，需先调该行注明的字典/枚举接口取值后再用；
+**不要硬编码**取值集合。
+
+> 本速查只做索引，字段的完整含义与示例以正文各表为准。
+
+
+## 5. 字段对照
+
+
+### 5.1 成功码与限制
+
+成功码 `40001`。错误：`40003` 参数错误、`40005/40006/40007` 登录/权限/过期、`40050` 功能权限不足、`42054` 自定义错误、`52080` 告警、`41007` 导出告警。导出超时 `18e5` ms；列表 `size` 最大 100；边际利润率仅支持 2025 年后。
+
+### 5.2 主查询响应原始字段
+
+实测 `myDrugsInfoV2 → data.list[0]` 共 200 个 key。按 UI 子板块归类：
+
+- 商品信息：`providerId/drugCode/leyoDrugCode/drugId/drugName/pack/factory/permitHolder/drugForm/drugCate/prescriptCls/barcode/approval/approvalEnd/place/otherGoodsCode/spuCode/cmSpuCode/enterprise/meterPack/midPack/productCode`
+- 标签：`assFlag/ysbFlag/checkFlag/cfAuditFlag/drugFlag/cashcowFlag/merpDrugInfoPrFlag/grade/drugFlagStr/checkFlagStr/leyoFlagStr/prFlagStr/frFlagStr/tagStr/leyoDiyTag/provDiyTag/speTag`
+- 库存：`qualifiedStock/inTransitStock/purOutStock/frozenStopSaleStock/storeStock/stockAvailable/stockAvailable60d/ysbStock/unqualifiedStock/offlineStock/p1StockPurchasePrice/p4StockPurchasePrice/p1StockPurchase/p4StockPurchase/p4AvgStockPurchasePrice/p4StockPurchase60d/p4StockPurchase60dRate/stockDays30/storeDays30/recycle-like fields`
+- 补货：`needReplenish/canSaleDays/safeSaleDays/suggestNum/suggestPack/suggestBuy/isSuggestBy/warehouseNeedReplenish/taskType`
+- 近 28/7 天销售：`sales30/sales7/onSales30/onSales7/onSalesRate30/onSalesRate7/onSales30Prov/onSales7Prov/provOnSale30/provOnSale7/validSaleDays30/validSaleDays7/avgValidSaleDaily30/avgValidSaleDaily7/userNum30/userNum7/avgOnSalePrice30/avgOnSalePrice7/avgPurchaseCost30/avgPurchaseCost7`
+- 询价/购进：`internalNum30/internalNum7/externalNum30/externalNum7/storePrice30/storePrice7/provUnitPrice30/provUnitPrice7/checkedAmt/suppliers/enquiries/personEnquiry/lastPchPrice/lastPchRebatedPrice/lastPchSupp/lastPchDate/lastSalesDate`
+- 市占/满足：`provMarketRate30/marketRate30/provMarketRate7/marketRate7/provStoreMarketRate30/storeMarketRate30/provStoreMarketRate7/storeMarketRate7/prov_store_cnt_30/pro_store_cnt_30/store_cnt_30/plat_store_cnt_30/fillRate30/checkDays30/outOfStock30/onSaleDays30/fillRateMonth/checkDaysMonth/outOfStockMonth/onSaleDaysMonth`
+- 运输/在途：`onWayAmt60/onWayAmt30/onWayAmt15/requiredAmt60/requiredAmt30/requiredAmt15/notInStockAmt60/notInStockAmt30/notInStockAmt15/undeliverNum60/undeliverNum30/undeliverNum15/whseTransitNum30/whseTransitNum60`
+- 价格/利率：`rationalP4/rationalP4IsValid/rationalP4IsValidStr/p4MarginalProfit28/p4MarginalProfit7/cnUnitPrice30/cnUnitPrice7/p4MinStockPurchasePrice/p4MaxStockPurchasePrice/gwPriceMin/gwPriceSecMin/gwPriceMax/gwPriceSecMax/gwPriceAvg`
+- 其它动态字段：`note/introducer/introducerId/contactor/operator/bpManager/cooperator fields/auditId/showCancelBtn/ysbFlagArr`
+
+完整原始 key 清单见 `任务区/pms商品数据/_raw/actions/query_response_fields.json`。
+
+### 5.3 字段配置分组
+
+`getPersonDrugInfoFields` 14 组：`goodsInfo/flagInfo/stockStoreDays/requiredInfo/supplierInfo/enquiryInfo/personEnquiry/lastOrderInfo/suggestedData/saleData30/saleData7/activityData/stockPrice/productSatisfaction`。181/182 项字段目录见同任务目录 `full_field_catalog_extracted.json`；模板字段与响应原始 key 是两套体系，不可混用。
+
+
+## 6. 问题处理
+
+
+### 6.1 基本说明
+
+若遇多轮思考且询问用户依旧无法解决的问题，则使用 GitHub 上的 **Scrapling** 项目对**目标站点**进行逆向分析：优先下载其源码，梳理其依赖以及被依赖的全景链路；然后从其前端开始拆解，逐步延伸到后端服务器、数据库等，梳理整个网页默认加载的、以及需要进一步跳转才能加载的静态与动态文本，和所有交互控件（查询按钮、分类按钮、导出按钮等各类功能按钮）对应的接口及其参数与限制。
+
+同时建立本次用户、Agent 的会话记录文档：一边记录关键点，一边设计分析计划，一边自我审查；然后按分析计划进行分析，并规划、编写 API 文档；进一步设计测试，测试所编写 API 文档的接口与参数是否完整（按「站点信息、信息查询、业务操作、数据导出、字段对照、问题处理」六段核对），并按「用户易读、Agent 易用、链路优异」进行多维度评分与完善，最后交付用户。
+
+### 6.2 核心原则
+
+1. **鼓励多思考，不轻易放弃**：缺什么补什么，包括环境依赖、辅助工具等，都可自行规划。
+2. **优先下载源码分析**：特别注意需要二次、三次等多次跳转才能获取的内容。
+3. **源码无法分析时直接调起浏览器做 UI 实测**：不要遗漏任何界面及其子界面（二级、三级等）与多次跳转界面的功能。
+4. **不重复分析，避免全量分析**：按需精准分析——仅在证实某部分不完善或确有问题时，才针对该部分取证。
+5. **需要登录时告知用户**：不擅自绕过鉴权或伪造凭证。
+6. **用户有单独要求时，按用户要求处理**。
+7. **第一性原理**：具备针对性，有轻重、有计划执行，多维测试、严格校验。
+8. **直到有 100% 把握**：保证 100% 接口及参数清晰、完善，再交付。
+

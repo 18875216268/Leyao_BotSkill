@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""v4 统一召回引擎：BM25 + 来源权重 + 使用频率 + 衰减 + 真缓存 + evidence。
+
+- 全代码库唯一检索实现（memos_client.query/recall 都委托到这里）
+- 纯 Python 标准库，零依赖
+- 索引缓存：cache/index.json（资产 hash 校验，自动失效）
+- 未命中返回 evidence（corpus_missing / query_mismatch），不下武断结论
+"""
+from __future__ import annotations
+import hashlib
+import json
+import os
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import core
+from core import tokenize, jaccard, unit_id, build_df, bm25_score
+
+USER_HOME = Path(os.environ.get("LEYAO_SEED_HOME") or
+                 (Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
+INBOX = USER_HOME / "os-data" / "inbox"
+CACHE = USER_HOME / "os-data" / "cache"
+CACHE.mkdir(parents=True, exist_ok=True)
+INDEX_CACHE = CACHE / "index.json"
+
+SOURCE_WEIGHT = {"session": 1.3, "feedback": 1.3, "harvested": 1.2,
+                 "pool": 1.1, "builtin": 1.0}
+# 文档侧结构先验：带 executor_path/action 的单元是"可执行取数答案"，
+# 加权它等于补上"这是取数请求"的证据，无需查询侧停用词/同义词表。
+# 实测（2026-12-04，2598 单元）：1.0~1.3 时"毛利"问句 top1 错，1.4 起修复且 8 问全过；
+# 调研 25 问集测 1.2 有效是语料状态不同（feedback 单元 source 变化）。取 1.4 为实测下限。
+EXECUTOR_PRIOR = 1.4
+DECAY_DAYS = 30
+STALE_DAYS = 90
+DEDUP_THRESHOLD = 0.58        # 实测标定：近重复 0.636~0.760，独立 0.054~0.414
+NEAR_DUP_FACTOR = 0.1         # 近重复降权（不物理删除）
+STALE_FACTOR = 0.1            # 退役降权
+REVIEW_FACTOR = 0.5           # 连续 reject 降权
+
+
+# ---------- 归档 / 单元加载 ----------
+
+def is_archived(unit: dict) -> bool:
+    o = unit.get("others") or {}
+    return o.get("status") == "archived" or bool(o.get("superseded_by"))
+
+
+def is_duplicate(unit: dict) -> bool:
+    return bool((unit.get("others") or {}).get("duplicate_of"))
+
+
+def _archived_ids() -> set[str]:
+    """统一读两个归档文件（修复 v3 分叉 bug）。"""
+    ids: set[str] = set()
+    for name in ("distilled_archive.json", "archive.json"):
+        p = INBOX / name
+        if p.exists():
+            try:
+                ids |= {a["id"] for a in json.loads(p.read_text(encoding="utf-8"))
+                        if isinstance(a, dict) and a.get("id")}
+            except Exception:
+                pass
+    return ids
+
+
+def load_units(*, include_duplicates: bool = False) -> list[dict]:
+    """加载所有来源单元（统一结构，source 区分），带归档/重复过滤。"""
+    archived = _archived_ids()
+    units: list[dict] = []
+    seen: set[str] = set()
+    if not INBOX.exists():
+        return units
+    for f in sorted(INBOX.glob("*.json")):
+        if "archive" in f.name or f.name == "feedback.jsonl":
+            continue
+        try:
+            raw = json.loads(f.read_text(encoding="utf-8"))
+            if not isinstance(raw, list):
+                continue
+            for u in raw:
+                if is_archived(u):
+                    continue
+                if is_duplicate(u) and not include_duplicates:
+                    continue
+                uid = u.get("id") or unit_id(u)
+                if uid in archived or uid in seen:
+                    continue
+                seen.add(uid)
+                units.append(u)
+        except Exception:
+            continue
+    return units
+
+
+def _text_of(u: dict) -> str:
+    parts = [u.get("description", "")]
+    t = u.get("trigger", [])
+    parts.extend(t if isinstance(t, list) else [t])
+    parts.extend(str(x) for x in (u.get("tags") or []))
+    return " ".join(str(p) for p in parts)
+
+
+def _age_days(ts: str) -> float:
+    try:
+        d = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        return max(0.0, (datetime.now(timezone.utc) - d).days)
+    except Exception:
+        return 0.0
+
+
+# ---------- 真索引缓存 ----------
+
+def _assets_version() -> str:
+    """inbox 全部 json（含归档）的 (name,size,mtime_ns) → hash。
+
+    归档文件必须纳入：correct/distill 改归档后，被归档单元要立刻退出召回。
+    """
+    h = hashlib.sha1()
+    if INBOX.exists():
+        for f in sorted(INBOX.glob("*.json")):
+            try:
+                st = f.stat()
+                h.update(f"{f.name}|{st.st_size}|{st.st_mtime_ns};".encode())
+            except Exception:
+                pass
+    return h.hexdigest()[:16]
+
+
+def _load_index() -> dict:
+    """构建或命中完整缓存：{units, docs, df, avgdl}。
+
+    完整缓存（含 units + docs）一次读盘省掉 load+tokenize+df 三步——
+    实测 50k 这三步占 65%（1405ms），缓存命中后只剩 score 285ms。
+    version 校验覆盖全部 inbox json（含归档），资产变更即失效。
+    """
+    version = _assets_version()
+    try:
+        c = json.loads(INDEX_CACHE.read_text(encoding="utf-8"))
+        if (c.get("version") == version and "units" in c and "docs" in c
+                and len(c["units"]) == len(c["docs"])):
+            return {"units": c["units"], "docs": c["docs"],
+                    "df": c["df"], "avgdl": c["avgdl"]}
+    except Exception:
+        pass
+    units = load_units()
+    docs = [tokenize(_text_of(u)) for u in units]
+    df, avgdl = build_df(docs)
+    try:
+        INDEX_CACHE.write_text(json.dumps({
+            "version": version, "units": units, "docs": docs,
+            "df": df, "avgdl": avgdl,
+            "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    return {"units": units, "docs": docs, "df": df, "avgdl": avgdl}
+
+
+# ---------- 现场现取（空框架兜底）----------
+
+def _harvest(query: str, top_k: int) -> list[dict]:
+    skill = Path(__file__).resolve().parents[2]
+    refs = skill / "task" / "数据查询" / "契约" / "references"
+    if not refs.exists():
+        return []
+    corpus = []
+    for f in sorted(refs.rglob("*.md")):
+        board = f.parent.name
+        for line in f.read_text(encoding="utf-8", errors="ignore").split("\n"):
+            s = line.strip()
+            if len(s) < 12 or len(s) > 300 or s.startswith(("#", "---", "```", "|")):
+                continue
+            corpus.append({"text": s, "description": s[:300], "board": board})
+    if not corpus:
+        return []
+    docs = [tokenize(c["text"]) for c in corpus]
+    qt = tokenize(query)
+    df, avgdl = build_df(docs)
+    scored = [(bm25_score(d, qt, df, len(docs), avgdl), i)
+              for i, d in enumerate(docs)]
+    scored = [(s, i) for s, i in scored if s > 0]
+    scored.sort(reverse=True)
+    out, seen = [], set()
+    for _, i in scored:
+        c = corpus[i]
+        if c["board"] in seen:
+            continue
+        seen.add(c["board"])
+        out.append({"score": 0.0, "source": "harvested",
+                    "answer": c["description"], "execute": None,
+                    "unit_id": "", "use_count": 0, "kind": "harvested",
+                    "evidence": None})
+        if len(out) >= top_k:
+            break
+    try:
+        import ingest as ing
+        units = [{"description": c["description"],
+                  "trigger": [c["description"][:60]],
+                  "tags": ["harvested", c["board"]]}
+                 for _, i in scored[:top_k] for c in [corpus[i]]]
+        ing.ingest(units, "harvested", "harvested_units.json", merge=True)
+    except Exception:
+        pass
+    return out
+
+
+# ---------- evidence（未命中给证据，不下结论）----------
+
+def _evidence(query: str, units: list[dict], df: dict) -> dict:
+    qt = tokenize(query)
+    present = [t for t in qt if t in df]
+    missing = [t for t in qt if t not in df]
+    if not present:
+        verdict = "corpus_missing"     # 库里根本没有这些词
+    elif len(missing) > len(present):
+        verdict = "query_mismatch"     # 部分词有，可能是问法/拆词问题
+    else:
+        verdict = "low_relevance"
+    related = sorted(
+        [t for t in df if any(t[:2] == q[:2] or t[-2:] == q[-2:] for q in qt[:6])],
+        key=lambda t: -df[t])[:5]
+    return {"verdict": verdict, "missing_terms": missing,
+            "present_terms": present, "related_terms": related,
+            "corpus_size": len(units)}
+
+
+# ---------- 主检索 ----------
+
+def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
+           dedup: bool = True) -> list[dict]:
+    """统一召回：BM25 × 来源权重 × 使用频率 × 衰减 × 退役/纠错降权。"""
+    qt = tokenize(query)
+    if not qt:
+        return []
+    index = _load_index()
+    units = index["units"]
+    if not units:
+        return _harvest(query, top_k)
+
+    docs, df, avgdl, n = index["docs"], index["df"], index["avgdl"], len(units)
+    if not n:
+        return []
+
+    scored = []
+    for i, u in enumerate(units):
+        o = u.get("others") or {}
+        src = o.get("source", "builtin")
+        w = SOURCE_WEIGHT.get(src, 1.0)
+        # 文档侧结构先验：可执行取数单元优先（取数意图证据）
+        if o.get("executor_path") or o.get("action"):
+            w *= EXECUTOR_PRIOR
+        uses = int(o.get("use_count") or 0)
+        w *= 1 + min(uses, 10) * 0.05
+        age = _age_days(o.get("ingested_at") or o.get("created_at") or "")
+        if age > DECAY_DAYS:
+            w *= 0.8
+        if age > STALE_DAYS and uses == 0:
+            w *= STALE_FACTOR                      # 退役
+        if int(o.get("misses") or 0) >= 2:
+            w *= REVIEW_FACTOR                     # 漂移/待复核
+        if o.get("drift_suspected"):
+            w *= REVIEW_FACTOR
+        s = bm25_score(docs[i], qt, df, n, avgdl, w=w)
+        if s > 0 and s >= min_score:
+            scored.append((s, i))
+
+    scored.sort(reverse=True)
+    out, seen_keys = [], set()
+    for s, i in scored:
+        u = units[i]
+        o = u.get("others") or {}
+        # v4.2 修复：命中元数据必须逐条取自当前单元。
+        # 旧实现复用打分循环的 src/uses，导致所有 hit 的 source/use_count
+        # 都等于最后一个被打分单元的值（实测 pool 单元被显示成 builtin）。
+        hit_src = o.get("source", "builtin")
+        hit_uses = int(o.get("use_count") or 0)
+        key = o.get("executor_path") or o.get("path") or unit_id(u)
+        if dedup and key in seen_keys:
+            continue
+        seen_keys.add(key)
+        out.append({
+            "score": round(s, 3),
+            "source": hit_src,
+            "answer": (u.get("description") or "")[:400],
+            "execute": {
+                "path": o.get("executor_path") or o.get("path"),
+                "action": o.get("action"),
+                "params_hint": o.get("params_hint"),
+                "permission": o.get("permission_hint"),
+            } if (o.get("executor_path") or o.get("action")) else None,
+            "unit_id": unit_id(u),
+            "use_count": hit_uses,
+            "kind": o.get("kind"),
+            "evidence": None,
+        })
+        if len(out) >= top_k:
+            break
+    return out
+
+
+def search_with_evidence(query: str, top_k: int = 5, *, min_score: float = 0.0) -> dict:
+    """CLI 用法：返回 hits + 未命中 evidence。"""
+    hits = search(query, top_k, min_score=min_score)
+    if hits:
+        return {"hits": hits, "count": len(hits), "evidence": None}
+    index = _load_index()
+    units = index["units"]
+    if not units:
+        fresh = _harvest(query, top_k)
+        return {"hits": fresh, "count": len(fresh),
+                "evidence": None if fresh else {"verdict": "corpus_missing",
+                                                "missing_terms": tokenize(query),
+                                                "present_terms": [], "related_terms": [],
+                                                "corpus_size": 0}}
+    ev = _evidence(query, units, index["df"])
+    return {"hits": [], "count": 0, "evidence": ev}
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="统一召回引擎")
+    ap.add_argument("query")
+    ap.add_argument("--top-k", type=int, default=5)
+    ap.add_argument("--min-score", type=float, default=0.0)
+    ap.add_argument("--evidence", action="store_true", help="未命中时输出 evidence")
+    a = ap.parse_args()
+    t0 = time.perf_counter()
+    res = search_with_evidence(a.query, a.top_k, min_score=a.min_score) if a.evidence else {
+        "hits": search(a.query, a.top_k, min_score=a.min_score)}
+    res["latency_ms"] = int((time.perf_counter() - t0) * 1000)
+    res["engine"] = "v4-unified"
+    print(json.dumps(res, ensure_ascii=False, indent=1))
