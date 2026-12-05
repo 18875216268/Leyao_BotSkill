@@ -335,7 +335,7 @@
 轮询 `GET /api/task/{taskId}` → FINISHED → `result.exportPath`(zip)。
 
 
-本看板实测导出请求抓到 16 卡（evidence/export_body_all_boards.json）。
+本看板可导出 16 张卡片。
 
 
 #### 子公司库存金额

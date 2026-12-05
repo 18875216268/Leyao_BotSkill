@@ -1,12 +1,17 @@
 {
   "name": "leyao-botskill",
-  "version": "2.4.6",
-  "description": "乐药业务智能技能：原生 BM25 内核 + 四层架构，零依赖零 Docker",
+  "version": "2.8.0",
+  "description": "乐药业务智能技能：原生 BM25 内核 + 五层架构（L1 入口 / L2 任务处理 / L3 自我进化 / L4 资源协调 / L5 版本维护），零依赖零 Docker",
   "layers": [
     {
       "id": "main",
       "path": "SKILL.md",
-      "role": "入口层：最高准则 + 标准调用链 + 四层导航"
+      "role": "L1 入口层：路由表 + 五层导航 + 稳定锚点 + 按需指针；细节命令/数据边界/更新/凭证/OS 模型按需载入 references/"
+    },
+    {
+      "id": "entry-refs",
+      "path": "references/",
+      "role": "L1 入口层的按需参考文档（commands / data-boundary / update-guide / credentials / os-model），由 SKILL.md 路由表指引，不进召回库"
     },
     {
       "id": "task",
@@ -16,27 +21,32 @@
     {
       "id": "evolution",
       "path": "evolution/",
-      "role": "自我进化层：原生内核（纯标准库）——统一单元注册 + BM25 召回 + 沉淀判据；含 register/runtime/loader + UNIT_SCHEMA.md + DISTILL_RULES.md"
+      "role": "自我进化层：原生内核（纯标准库）——统一单元注册 + BM25 召回 + 沉淀判据；含 register/runtime/loader + UNIT_SCHEMA.md + DISTILL_RULES.md；池地址注册表在 loader/registry.json"
+    },
+    {
+      "id": "resources",
+      "path": "resources/",
+      "role": "L4 资源协调层（中立）：用户区路径唯一权威 paths.py + 一次性迁移 migrate_userarea.py；不依赖其他层，不碰池地址"
     },
     {
       "id": "version",
       "path": "version/",
-      "role": "版本维护层：版本声明 + 维护手册（目录结构/层级架构/依赖环境/更新触发机制与 GitHub 钉 IP）+ 禁止绕过；默认按需更新，可选平台每周定时调度，运行时不拉取/不更新/不部署"
+      "role": "L5 版本维护层：版本声明 + 维护手册（目录结构/层级架构/依赖环境/更新触发机制与 GitHub 钉 IP）+ 禁止绕过；默认按需更新，可选平台每周定时调度，运行时不拉取/不更新/不部署"
     }
   ],
   "data_boundary": {
-    "built_in": ["task/", "evolution/", "SKILL.md", "manifest.json", "version/"],
-    "external": "LEYAO_SEED_HOME (默认 %LOCALAPPDATA%\\leyao-seed)",
-    "generated": "LEYAO_SEED_HOME/os-data/inbox/*.json（统一单元持续进化，技能更新不覆盖）",
+    "built_in": ["task/", "evolution/", "resources/", "references/", "SKILL.md", "manifest.json", "version/"],
+    "external": "LEYAO_SEED_HOME（Windows 默认 %LOCALAPPDATA%\\leyao-seed，macOS ~/Library/Application Support/leyao-seed，Linux $XDG_DATA_HOME/leyao-seed；必须绝对路径）",
+    "generated": "LEYAO_SEED_HOME/data/inbox/*.json（统一单元持续进化，技能更新不覆盖）；data/index/ 索引库；cache/ 可重建缓存；_backup/ 一次性迁移快照",
     "rule": "换一台机器就变的东西，不进技能包"
   },
   "os": {
-    "engine": "v4 统一 BM25+bigram（core.py 单一实现，recall.py 唯一引擎，query 为兼容别名）",
+    "engine": "v4 统一 BM25+bigram（core.py 单一实现，recall.py 唯一引擎，只保留 recall 命令）",
     "model": "开放进化底座：统一可描述单元 {description,trigger,payload,tags,others}",
     "lifecycle": "注册→召回→使用(credit 全池)→反馈→蒸馏→归档→退役，全链路闭环已验证",
     "boundary": "语义进 OS，本体留 L2",
     "v4_features": ["索引缓存(cache/index.json,资产hash失效)", "近重复抑制(Jaccard 0.58,标duplicate_of不删)", "evidence(corpus_missing/query_mismatch)", "内嵌eval(强断言)", "退役/漂移降权"],
-    "evidence": "2026-12-04 v2.4.6：四层全量审查与整改完成；L1 命令/元数据链路打通（pool_id 暴露），L2 查询引擎与契约旧路径清零，L3 断链死模块清理、loader 收敛为只读两命令，L4 手册与代码口径统一；技能文档只陈述当前形态与使用规则；eval 全部断言通过、版本一致性通过"
+    "evidence": "v2.7.0：层级体系固化为五层（L1 入口 / L2 任务处理 / L3 自我进化 / L4 资源协调 / L5 版本维护），L4 中立承担路径权威与迁移、L5 版本维护；包内无外部工作区引用，构建原则固化为 eval 文档纯净断言"
   },
   "compatibility": "Python 3.10+（纯标准库）；无需 Docker / 模型 / 向量库 / 外部服务"
 }

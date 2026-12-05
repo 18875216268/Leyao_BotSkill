@@ -17,17 +17,15 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 LOADER = HERE.parent / "loader" / "scripts"
-sys.path.insert(0, str(LOADER))
-sys.path.insert(0, str(HERE.parent / "runtime"))
+for _p in (str(LOADER), str(HERE.parent / "runtime"), str(ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import pool as pool_api  # noqa: E402 — 取全文用
+import registry as pool_registry  # noqa: E402 — 池地址唯一源
 from ingest import ingest as do_ingest  # noqa: E402 — 统一入口
-
-POOL_ENDPOINT = "https://lyzsk.cfdaili.top/api/pool"
-USER_HOME = Path(__import__("os").environ.get("LEYAO_SEED_HOME") or
-                 (Path(__import__("os").environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
-QUEUE = USER_HOME / "os-data" / "inbox"
-QUEUE.mkdir(parents=True, exist_ok=True)
+from resources import paths  # noqa: E402
 
 
 def fetch_tiers(limit: int) -> dict:
@@ -43,11 +41,13 @@ def fetch_tiers(limit: int) -> dict:
         return {"ok": False, "error": (r.stderr or r.stdout)[:200]}
 
 
-def enrich_content(items: list, endpoint: str = POOL_ENDPOINT) -> int:
+def enrich_content(items: list, endpoint: str | None = None) -> int:
     """index 只有标题，按 id 分批取全文补进 content 字段（每批≤50）。
 
     返回成功补齐的条数。失败不阻断——保留标题，如实标注。
+    地址默认取 registry.endpoint()，调用时求值，不在 import 时固化。
     """
+    endpoint = endpoint or pool_registry.endpoint()
     ids = [str(x.get("id")) for x in items if x.get("id")]
     by_id = {}
     for i in range(0, len(ids), 50):
@@ -98,6 +98,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--dry-run", action="store_true", help="只统计不落盘")
     a = ap.parse_args()
+    paths.ensure_userarea()
 
     r = fetch_tiers(a.limit)
     if not r.get("ok"):
@@ -118,7 +119,7 @@ def main() -> int:
         ir = do_ingest(units, "pool", f"pool_{tier}.json", dry_run=a.dry_run)
         stats[tier]["ingest_written"] = ir["written"]
 
-    print(json.dumps({"ok": True, "stats": stats, "queue": str(QUEUE)}, ensure_ascii=False, indent=1))
+    print(json.dumps({"ok": True, "stats": stats, "queue": str(paths.inbox_dir())}, ensure_ascii=False, indent=1))
     return 0
 
 

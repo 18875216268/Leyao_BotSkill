@@ -36,7 +36,7 @@
 ### 促销费用管理 API 文档（完全独立版 · 可照此开发）
 
 > 页面：`https://pms.ysbang.cn/#/tms/promotion-cost-management`
-> 生成：2026-11-17 ｜ 方法：webpack 源码 100% 逆向（`83250`/`81793:41225`/`app.js:76937,79851`）+ 真实 HTTP 请求实测
+> 依据：前端源码与真实 HTTP 请求双向核对。
 > **自包含**：本文档含鉴权、公共参数、错误码、全部枚举、字段类型、参数模板、真实响应、调用顺序。开发者/Agent 无需参考其它文档即可完成查询与创建。
 
 ---
@@ -48,7 +48,7 @@
 
 ### PMS TMS 三板块 API 总览与调用指南（面向 Agent）
 
-> 生成：2026-11-17 ｜ 方法：webpack 源码静态逆向 + 真实 HTTP 请求实测（抓取请求/响应模板）
+> 依据：前端源码与真实 HTTP 请求双向核对。
 > 适用：让不懂代码的人通过 Agent 完成数据查询与导出；写操作须用户授权 + 留回滚信息 + 写后复验（框架红线）
 
 #### 一、通用约定（三板块一致）
@@ -67,7 +67,7 @@
 ```
 - `token`：由调用方通过 `--token`/`PMS_TOKEN`/`--state-file` 传入（子包不登录、不读父凭证仓库）
 - `buildTime`：前端构建时刻字符串（源码 `79851.D()` 注入）；由 `--build-time` 可选传入，默认 `2026-11-17 18:42:50`；若 token 有效却 40006/40007，请调用方提供其页面当前 buildTime
-- **源码已确认的注入逻辑**（app.js module 79851，此前 ⚠️ 现已攻克）：
+- **注入逻辑**：
   - `token` 来源 `T()` = `vuex getters.token || sessionStorage.getItem("token")`
   - `D()` 同时把 token 写入 **body 和 header**；body 每个 string 参数做 `.trim()`
   - `/operation-service/` 前缀额外注入 header `Authorization: Bearer <token>`（三板块促销接口均属此类）
@@ -353,7 +353,7 @@
 - 响应 `data[]` 每项字段（实测）：
   `providerId, providerName, erpCode, goodsId, productCode, drugId, spuCode, goodsName, goodsSpec, manufacturer, pmsStaffName, goodsBusinessType, estimatedP4, stockAvailable`
   - 这就是"可输入 spuid（goodsId）/SPU编码（spuCode）/乐药编码/商品编码（erpCode）/商品名称（goodsName）/厂牌营销方（pmsStaffName）"的匹配来源。
-  - **交叉验证**（`fee_crosscheck.py`）：关键词 `SPU0009092`（SPU编码）、`375788`（drugId）、`阿西诺`（商品名称/厂牌）均命中同一条商品 `SP0010681` —— 多种输入方式实测有效。
+  - **交叉验证**：关键词 `SPU0009092`（SPU编码）、`375788`（drugId）、`阿西诺`（商品名称/厂牌）均命中同一条商品 `SP0010681` —— 多种输入方式实测有效。
 - 加入 goodsItems 时仅提交 `{erpCode,providerId,maxSubsidyPerBox,qtyLimit,perCustomerQtyLimit}`（estimatedP4/stockAvailable 仅展示，不提交）。
 
 **（B）Excel 导入**（`导入`按钮，先选公司才可用）

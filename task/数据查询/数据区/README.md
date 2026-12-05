@@ -14,17 +14,19 @@
 **唯一用户区**（代码实际行为，不属于本目录）：
 
 ```text
-%LOCALAPPDATA%\leyao-seed\              （可用 LEYAO_SEED_HOME 整体覆盖）
-├── os-data\                  L3 记忆层：inbox/ 语义单元、feedback、cache/
-└── query\                    L2 查询层：本层运行时
-    ├── 索引.db               唯一数据源（meta/systems/docs/cards/fields/words/id_types）
-    ├── .init.json            初始化/导出时间戳
-    ├── 索引源.json           建索引中间产物
-    └── baseline\  backup\    派生物与备份
+<LEYAO_SEED_HOME 或平台默认>\          ← 唯一用户区根；路径权威在 resources/paths.py
+├── data\
+│   ├── inbox\                L3 记忆层：语义单元 + feedback + 单一 archive.json
+│   └── index\                L2 查询层：本层运行时
+│       ├── 索引.db           唯一数据源（meta/systems/docs/cards/fields/words/id_types）
+│       ├── 索引源.json       建索引中间产物
+│       └── baseline\  backup\  派生物与备份
+├── cache\                    可重建缓存（index.json），可整体删除
+└── _backup\                  一次性迁移快照，不参与召回扫描
 ```
 
-> **用户区已统一**：L2 与 L3 共用 `leyao-seed` 根，只按 `query/` 与 `os-data/` 分区，互不覆盖。
-> 旧 `%LOCALAPPDATA%\yaobangbang\` 已弃用，旧数据保留在用户本机作回滚，不在本包内。
+> **用户区已统一**：L2 与 L3 共用同一根，按 `data/index/` 与 `data/inbox/` 分区，互不覆盖。
+> 根路径与分区的唯一权威在 `resources/paths.py`：`LEYAO_SEED_HOME`（**必须绝对路径**）覆盖，否则按平台默认；本层 `基础.py::runtime_dir()` 只委托 `paths.index_dir()`，不自行解析。
 > 4 个凭证目录（`bi-operations-query` 等）按业务系统安全隔离，不并入此根，属设计边界。
 
 **检索唯一实现**：BM25（文档级）+ 字段级兜底 → RRF 融合 → 动态截断。
@@ -79,9 +81,9 @@ python -S evolution/runtime/eval.py
 ## 7. 回滚
 
 ```bash
-# 数据区快照是权威：删掉用户区 .db 后 --restore 即可重建
+# 数据区快照是权威：删掉用户区 .db 后 --restore 即可重建到 data/index/
 python -S task/数据查询/查询引擎/初始化.py --restore --force
-# 若要回退到旧用户区布局：把 %LOCALAPPDATA%\yaobangbang\索引.db 复制回 query/ 即可
+# 迁移回退：_backup/migrate_v1/ 保存了迁移前完整快照（含 SQLite -wal/-shm 三元组）
 ```
 
 字段译名优先级：`manual`（locked） > `llm` > `auto`（词根）。改名用 `--rename-field`（自动 locked），不要用 `--retranslate` 覆盖人工译名。

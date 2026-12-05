@@ -271,7 +271,7 @@
 轮询 `GET /api/task/{taskId}` → FINISHED → `result.exportPath`(zip)。
 
 
-本看板实测导出请求抓到 4 卡（evidence/export_body_all_boards.json）。
+本看板可导出 4 张卡片。
 
 
 #### （主视图/顶层）

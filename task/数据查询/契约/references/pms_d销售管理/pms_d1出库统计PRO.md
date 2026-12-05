@@ -17,7 +17,6 @@
 **补充**
 
 > **仅自营可用**。页面：`https://pms.ysbang.cn/#/sales-management/sales-statistics-pro/main`；模块 `sales_statistics_pro`；当前公司 `providerId`（动态取值），角色为子公司_运营。  
-> 证据目录：`_raw/`、`任务区\pms出库统计\_raw\actions\`、`任务区\pms出库统计\_source\chunks\`。
 
 ### 1.2 文档全景图
 
@@ -33,7 +32,6 @@
 | 一级 | §3 | 业务操作 |
 | 二级 | §3.1 | 操作按钮 |
 | 二级 | §3.2 | 校验与文案 |
-| 二级 | §3.3 | 源码依赖 |
 | 一级 | §4 | 数据导出 |
 | 二级 | §4.1 | 分支判定 |
 | 二级 | §4.2 | 同步导出（小数据） |
@@ -41,11 +39,11 @@
 | 二级 | §4.4 | 下载与解密闭环 |
 | 二级 | §4.5 | 按月汇总导出 |
 | 一级 | §5 | 字段对照 |
+| 二级 | §5.0 | 字段获取机制：静态 vs 动态 |
 | 二级 | §5.1 | 错误码 |
 | 二级 | §5.2 | 限制 |
 | 二级 | §5.3 | 字段别名与口径 |
-| 二级 | §5.4 | 证据 |
-| 二级 | §5.5 | 边界逐项闭环裁决 |
+| 二级 | §5.4 | 边界逐项闭环裁决 |
 | 一级 | §6 | 问题处理 |
 | 二级 | §6.1 | 基本说明 |
 | 二级 | §6.2 | 核心原则 |
@@ -256,17 +254,6 @@
 | `仅支持按仓库显示` | 多仓视图隐藏 `feeGrossDiff` |
 | `按住shift键滚动鼠标，可对表格进行左右滑动` | 表格提示 |
 
-### 3.3 源码依赖
-
-| 文件 | 作用 |
-|---|---|
-| `chunk_037_app...js` | 路由与统一请求器 |
-| `chunk_016_47864...js` | 页面入口与权限 |
-| `chunk_033_90473...js` | 主页面、5 页签、导出、任务列表、列表列 |
-| `chunk_012_40861...js` | 筛选面板、首页汇总/图表配置 |
-| `chunk_030_86608...js` | 枚举与接口 path |
-| `chunk_014_43413...js` | 远程筛选组件 |
-
 ## 4. 数据导出
 
 
@@ -332,7 +319,7 @@ plain = io.BytesIO(); office.decrypt(plain)
 wb = openpyxl.load_workbook(io.BytesIO(plain.getvalue()), read_only=True)
 ```
 
-证据：`pms_export_password_decrypt_final.json`、`pms_async_inner_decrypt_final.json`；解密文件 `pms_task_217954_decrypted.xlsx`、`pms_task_217949_decrypted.xlsx`。密码仅存 SHA-256，不写明文。
+密码仅存 SHA-256，不写明文。
 
 ### 4.5 按月汇总导出
 
@@ -432,30 +419,16 @@ def read_list(row):
 - 边际利润率字段仅支持 2025 年后；多仓视图隐藏 `feeGrossDiff`。
 - 含税开关不改变请求体；响应同时含含税与 `OutTax` 字段，前端切换显示。
 
-### 5.4 证据
-
-- 初始化抓包：`_raw/deep_pms2.json`
-- UI 查询/导出：`任务区\pms出库统计\_raw\actions\pms_tabs_search_export.json`
-- 接口矩阵：`任务区\pms出库统计\_raw\actions\pms_api_matrix.json`
-- 契约测试：`任务区\pms出库统计\_raw\actions\pms_contract_tests.json`
-- 字典与上限：`任务区\pms出库统计\_raw\actions\pms_dicts_limits.json`
-- 全控件枚举：`任务区\pms出库统计\_raw\actions\pms_ui_options_all.json`、`pms_form_labels.json`
-- 截图控件：`pms_screenshot_actions.json`、`pms_quick_tax_fresh.json`、`pms_home_highlighted_tests.json`、`pms_group_tax_response.json`
-- 远程候选：`pms_remote_candidates_final.json`、`pms_tag_api_fixed.json`、`pms_final_controls_test.json`、`pms_final_gap_sweep.json`
-- 导出：`pms_export_task_finished_probe.json`、`pms_export_password_decrypt_final.json`、`pms_async_inner_decrypt_final.json`
-- 源码：`任务区\pms出库统计\_source\chunks\`、`hits.json`、`js_context.txt`、`constants_paths.txt`、`exact_windows.txt`、`find_source_calls.txt`
-- 边界闭环：`pms_boundaries_region_tasks.json`、`pms_force_async_small.json`、`pms_password_mask_ui2.json`、`pms_combo_equivalence.json`、`pms_combo_positive.json`
-
-### 5.5 边界逐项闭环裁决
+### 5.4 边界逐项闭环裁决
 
 | 原边界 | 裁决 | 证据/处理 |
 |---|---|---|
-| `getSaleAreaInfoByAreaType/pv1740` 参数未确认 | **已闭环** | 源码是筛选面板“区域”控件的真实调用；UI 选“一环区域”抓到 `{providerId:3364,warehouseId:"",areaTypeList:[1]}` → `40001`。`pms_boundaries_region_tasks.json` |
+| `getSaleAreaInfoByAreaType/pv1740` 参数未确认 | **已闭环** | 源码是筛选面板“区域”控件的真实调用；UI 选“一环区域”抓到 `{providerId:3364,warehouseId:"",areaTypeList:[1]}` → `40001`。 |
 | `/operateSale/getDrugInfoByDrugCode/v483` 当前 host 404 | **不适用，已移出主链路** | 该接口只是共享 API 模块导出别名 `Nx`，本页 chunk 与抓包无调用点；不纳入出库统计 PRO 契约。 |
 | 当前导出任务均 `fileStatus=0` | **契约已闭环，终态按轮询确定** | 实测提交时 `estimateTime` 约 3 天后，但它只是服务端队列预估，不是固定完成时间。应持续轮询 `task/pv583`，以 `fileStatus=1 && url` 为完成条件，可能提前完成。生产 `Cu()` 恒 false，前端阈值覆盖不可用；异步提交、任务列表、进行中密码报错均实测。 |
-| 终态密码/下载/解密用共享 `type=58` 样本 | **已闭环** | 共享任务中心机制与出库统计相同；已完成任务真实 API 密码、zip 下载、内层 Office 解密、xlsx 校验均通过。`pms_export_password_decrypt_final.json`、`pms_async_inner_decrypt_final.json` |
-| 30 秒打码仅源码 | **已闭环** | 真实 UI 点击“查看”后显示 32 位密码，31 秒后变为 `********`；密码 API 与 `updatePasswordNum` 真实调用，任务列表响应用于显示已完成任务。`pms_password_mask_ui2.json` |
-| 未穷举筛选笛卡尔积 | **不需要穷举，已按等价类闭环** | 覆盖：多值 IN、BT 日期、单选、分页、排序、快捷筛选、明细专属字段、同步导出；代表组合查询返回 2529 条/100 条每页第 2 页，导出返回下载 URL。组合请求 7 组均 `40001`。`pms_combo_equivalence.json`、`pms_combo_positive.json` |
+| 终态密码/下载/解密用共享 `type=58` 样本 | **已闭环** | 共享任务中心机制与出库统计相同；已完成任务真实 API 密码、zip 下载、内层 Office 解密、xlsx 校验均通过。 |
+| 30 秒打码仅源码 | **已闭环** | 真实 UI 点击“查看”后显示 32 位密码，31 秒后变为 `********`；密码 API 与 `updatePasswordNum` 真实调用，任务列表响应用于显示已完成任务。 |
+| 未穷举筛选笛卡尔积 | **不需要穷举，已按等价类闭环** | 覆盖：多值 IN、BT 日期、单选、分页、排序、快捷筛选、明细专属字段、同步导出；代表组合查询返回 2529 条/100 条每页第 2 页，导出返回下载 URL。组合请求 7 组均 `40001`。 |
 
 结论：本页 API/契约范围内的必要边界均已闭环或判定不适用。异步大数据的实际完成时间必须按任务列表轮询确定，`estimateTime` 仅作队列预估，可能提前完成；该时间属于后端运行状态，不影响接口契约。
 

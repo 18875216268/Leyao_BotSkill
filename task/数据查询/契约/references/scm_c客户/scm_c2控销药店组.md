@@ -206,7 +206,7 @@ POST /scm-setting/saleControl/storeGroup
 控销组明细走**异步导出任务**（通用导出中心），不是直接下载。
 
 ```text
-# 1) 提交导出（token 必须用 credential.json 的 token，不能用 cms_token）
+# 1) 提交导出（token 必须用 `auth/scm_0登录器.py` 提供的 token，不能用 cms_token）
 POST /export-file/file/exportStoreGroupList/v100
 { "templateType": 26, "storeGroupId": <运行时取得的组ID>, ...公共参数 }  # 勿照抄具体组ID
 → {"code":"40001","message":"提交导出任务成功…","data":{"recordId":<任务ID>,"providerId":<当前providerId>}}

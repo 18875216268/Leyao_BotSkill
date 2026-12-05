@@ -486,11 +486,14 @@ for page in range(1, (total + pageSize - 1) // pageSize + 1):
 ### 5.4 独立脚本调用未封装接口
 
 ```python
-# 模板：任务区/摇钱树生命周期测试/scripts/probe_readonly.py
 import sys, json, urllib.request
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "查询引擎"))
+from pathlib import Path
+CONTRACT = Path(__file__).resolve().parents[3]          # 契约目录
+sys.path.insert(0, str(CONTRACT.parent / "查询引擎"))    # 执行器核心
+sys.path.insert(0, str(CONTRACT))                        # auth 门面
 import 执行器核心 as core
-cred = json.load(open(r"%LOCALAPPDATA%\scm-operations-query\credential.json", encoding="utf-8"))
+from auth.scm_0登录器 import load_credential as _load_cred  # 与执行器同源
+cred = _load_cred()
 body = {"token": core.token_of(cred, "scm"), "platform": "scm-admin", "version": "1.0.3",
         "ex": "goodsOnShelves", "areaGroupId": 70501991}
 req = urllib.request.Request("https://scm.ysbang.cn/scm-goods/areaGroup/getAreaGroupForEdit",

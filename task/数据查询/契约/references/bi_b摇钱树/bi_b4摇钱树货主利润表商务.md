@@ -372,7 +372,7 @@
 轮询 `GET /api/task/{taskId}` → FINISHED → `result.exportPath`(zip)。
 
 
-本看板实测导出请求抓到 8 卡（evidence/export_body_all_boards.json）。
+本看板可导出 8 张卡片。
 
 
 #### 货主净利润

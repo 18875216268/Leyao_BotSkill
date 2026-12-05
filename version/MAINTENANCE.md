@@ -1,6 +1,6 @@
-# 版本维护层 · 维护手册
+# L5 版本维护层 · 维护手册
 
-> L4 的唯一操作手册。版本事实见同目录 `VERSION.md`（eval 从那里读版本号）。
+> L5 的唯一操作手册。版本事实见同目录 `VERSION.md`（eval 从那里读版本号）；构建与维护原则见同目录 `PRINCIPLES.md`。
 > 本层**只读不改**：运行时 agent 不写本目录；所有变更由维护者人工执行并同步三处版本。
 > 本文只描述**技能本身**的结构与**目标机器上通用**的目录形态，不记录任何一台机器的安装状态、实测数值或私有备份名。
 > 四章：目录结构 / 层级架构 / 依赖环境 / 更新。
@@ -13,9 +13,10 @@
 
 ```
 Leyao_BotSkill/                      ← 技能根 = 本包，唯一正版
-├── SKILL.md                         L1 最高准则 + 调度 + 命令清单（版本权威源之一）
-├── manifest.json                    四层清单 + 数据边界 + 版本（版本权威源之一）
-├── README.md / INSTALL.md / TEST_REPORT.md
+├── SKILL.md                         L1 入口：路由 + 锚点 + 按需指针（版本权威源之一）
+├── manifest.json                    五层清单 + 数据边界 + 版本（版本权威源之一）
+├── references/                      L1 按需参考：commands / data-boundary / update-guide / credentials / os-model
+├── README.md / INSTALL.md
 ├── task/                            L2 任务处理层：接任务(名词) → 处理取数(动词)
 │   ├── 数据查询/
 │   │   ├── 契约/
@@ -27,13 +28,18 @@ Leyao_BotSkill/                      ← 技能根 = 本包，唯一正版
 ├── evolution/                       L3 自我进化层：注册→召回→使用→反馈→蒸馏→归档→退役
 │   ├── runtime/                     core · recall · session · ingest · memos_client · eval
 │   ├── register/                    register_task · sync_pool · verify_integrity
-│   ├── loader/                      pool-api.md · scripts/hub.py（回池）
+│   ├── loader/                      pool-api.md · registry.json（池地址唯一源）
+│   │   └── scripts/                 hub.py（回池）· registry.py（读取注册表）· pool.py · common.py
 │   ├── UNIT_SCHEMA.md              统一单元规范
 │   ├── DISTILL_RULES.md            蒸馏判据
 │   └── EVOLUTION.md                变更记录
-└── version/                         L4 版本维护层
+├── resources/                       L4 资源协调层（中立，不依赖其他层）
+│   ├── paths.py                     用户区路径唯一权威（三平台 + override，调用时求值）
+│   └── migrate_userarea.py          一次性用户区迁移（只读计划 / --execute）
+└── version/                         L5 版本维护层
     ├── VERSION.md                   版本事实入口（eval 读「当前版本：x.y.z」）
-    └── MAINTENANCE.md               本手册
+    ├── MAINTENANCE.md               本手册
+    └── PRINCIPLES.md                构建与维护原则（技能纯净、无外部引用、原生集成、守门对应）
 ```
 
 > 各目录内文件的具体数量属于版本快照，以包内实际文件为准；本文不写死数字。
@@ -47,18 +53,23 @@ LEYAO_SEED_HOME/                     ← 唯一 HOME；未设置时按平台默�
                                         Windows  %LOCALAPPDATA%\leyao-seed\
                                         macOS    ~/Library/Application Support/leyao-seed/
                                         Linux    $XDG_DATA_HOME/leyao-seed/
-├── os-data/
-│   ├── inbox/*.json                 L3 统一语义单元（技能更新不覆盖）
-│   ├── cache/index.json             L3 召回缓存
-│   └── archive / feedback 等        L3 归档与反馈
-└── query/                           ← L2 字段索引（统一用户区的子分区）
-    ├── 索引.db                      docs / cards / fields 三类表
-    ├── 索引源.json                  doc↔exe 映射 + doc_hash / exe_hash（守门锚点）
-    ├── baseline/ · backup/          回滚快照
+├── data/                            ← 需持久化，升级不覆盖
+│   ├── inbox/*.json                 L3 统一语义单元 + 单一 archive.json + feedback.jsonl
+│   └── index/                       L2 字段索引：索引.db（docs/cards/fields）
+│       ├── 索引源.json              doc↔exe 映射 + doc_hash / exe_hash（守门锚点）
+│       └── baseline/ · backup/      回滚快照（SQLite 三元组同进同出）
+├── cache/                           ← 可重建，可整体删除
+│   └── index.json                   L3 召回缓存（资产 hash 校验、自动失效）
+└── _backup/                         ← 一次性迁移快照，不参与召回扫描
+    └── migrate_v1/                  完整快照 + SHA256 清单 + 恢复演练证据
 <平台凭证目录>/<系统>\                ← 凭证按系统安全隔离，不并入统一 HOME
 ```
 
-**边界**：包内是代码，用户区是数据；更新只换代码，绝不覆盖用户区。用户区内容由初始化流程在目标机器上生成，数量随使用增长，不随包分发。
+**边界**：包内是代码，用户区是数据；更新只换代码，绝不覆盖用户区。根路径与三层分区的唯一权威在 `resources/paths.py`；CLI 入口显式调用 `ensure_userarea()` 建目录，库函数只返回路径。用户区内容由初始化流程在目标机器上生成，数量随使用增长，不随包分发。
+
+**v2.5.0 结构变更**：旧 `os-data/inbox` → `data/inbox`、`query` → `data/index`、`os-data/cache/index.json` → `cache/index.json`；两个归档写者（`session.correct` / `distill`）合并为单一 `archive.json`。一次性迁移由 `resources/migrate_userarea.py` 执行，默认只读计划，冲突不覆盖，原目录保留。
+
+**v2.6.0 功能新增**：新增 `scm_h活动提报` 板块（3 契约 + 3 执行器 + 1 漂移脚本），不改变用户区结构。新增运行时产物：`<LEYAO_SEED_HOME>/data/index/baseline/活动提报/{account}_{provider_id}/`（主题基线与能力档案，持久）、`<LEYAO_SEED_HOME>/cache/活动提报/`（漂移报告与自进化引导，可重建）。执行器核心新增 `write_actions` 显式写覆盖；写操作不自动重登重试。
 
 ---
 
@@ -66,10 +77,11 @@ LEYAO_SEED_HOME/                     ← 唯一 HOME；未设置时按平台默�
 
 | 层 | 名称 | 物理载体 | 职责 | 上游 → 下游 | 守门机制 |
 |---|---|---|---|---|---|
-| L1 | 入口层 | `SKILL.md` + `manifest.json` | 最高准则、调度、命令清单 | 用户/Agent → L2/L3/L4 | 命令路径存在性、`recall`/`query` 一致 |
+| L1 | 入口层 | `SKILL.md` + `references/` + `manifest.json` | 路由、五层导航、稳定锚点、按需指针 | 用户/Agent → L2/L3 | 锚点可解析、路由指针有效、无孤儿文档、命令路径可达 |
 | L2 | 任务处理层 | `task/` | 接任务(名词) → 处理取数(动词)，不存语义 | L1 → L3 注册 / 业务系统 | 执行器 DOC 指针有效性 + ACTIONS 三层守门 |
-| L3 | 自我进化层 | `evolution/` | 注册→召回→使用→反馈→蒸馏→归档→退役 | L1 命令 → L2 执行器 | eval 强断言守门 |
-| L4 | 版本维护层 | `version/` | 版本事实 + 结构/层级/依赖/更新 + 禁止绕过 | 维护者 → L1 版本同步 | 三处版本一致性断言 |
+| L3 | 自我进化层 | `evolution/` | 注册→召回→使用→反馈→蒸馏→归档→退役 | L1 命令 → L2 执行器 | eval 强断言守门；池地址收归 loader/registry.json 单一源 |
+| L4 | 资源协调层 | `resources/` | 用户区路径权威 + 一次性迁移（中立，不参与数据流） | L2/L3 → 委托 paths | 零反向依赖 + 三平台行为探针 + 迁移隔离目录测试 |
+| L5 | 版本维护层 | `version/` | 版本事实 + 结构/层级/依赖/更新 + 构建原则 + 禁止绕过 | 维护者 → L1 版本同步 | 三处版本一致性 + 文档无外部工作区引用断言 |
 
 **闭环流**：
 
@@ -83,13 +95,14 @@ LEYAO_SEED_HOME/                     ← 唯一 HOME；未设置时按平台默�
                                          ▼
                                 L3 蒸馏 → 归档 → 新口径可召回
 
-L4 ── 版本事实 + 强断言守门（贯穿全程，不参与数据流）
+L4 ── 路径权威（L2/L3 委托，不参与数据流）
+L5 ── 版本事实 + 强断言守门（贯穿全程，不参与数据流）
 ```
 
 **关键约束**：
 - L3 只存"怎么做"的语义，不碰 L2 业务本体；L2 只干活，不存语义。
 - 闭环由 L3 的 `credit`（使用计数回写）与 `feedback`（纠错→蒸馏→归档）闭合，不是单向检索。
-- 任何层的版本/结构变更都必须回到 L4 同步版本并复跑 eval。
+- 任何层的版本/结构变更都必须回到 L5 同步版本并复跑 eval。
 
 ---
 
@@ -260,8 +273,8 @@ ipconfig /flushdns
 | 场景 | 回滚方式 |
 |---|---|
 | 代码改坏 | 代码退回上一版本号；用户区不需要动 |
-| 用户区索引改坏 | 用 `<LEYAO_SEED_HOME>/query/backup/` 内变更前的快照覆盖 `query/`（初始化与重建脚本自动写入该目录） |
-| L3 语义单元改坏 | 用变更前人工备份的 inbox 快照覆盖 `os-data/inbox/` |
+| 用户区索引改坏 | 用 `<LEYAO_SEED_HOME>/data/index/backup/` 内变更前的快照覆盖 `data/index/`（初始化与重建脚本自动写入该目录） |
+| L3 语义单元改坏 | 用 `<LEYAO_SEED_HOME>/_backup/migrate_v1/` 或变更前人工备份的 inbox 快照覆盖 `data/inbox/` |
 | hosts 钉 IP 出问题 | 用 §3.5 的还原命令恢复备份 |
 
-> `query/backup/` 由初始化/重建脚本自动写入；inbox 快照由维护者在变更前自行备份。回滚选变更时间点之前的那一份，不跨版本混用。
+> `data/index/backup/` 由初始化/重建脚本自动写入；inbox 快照由维护者在变更前自行备份，或取 `_backup/migrate_v1/` 的迁移快照。回滚选变更时间点之前的那一份，不跨版本混用。SQLite 回滚必须连同 `-wal`/`-shm` 三元组一起恢复，禁止手工删除 WAL 文件。

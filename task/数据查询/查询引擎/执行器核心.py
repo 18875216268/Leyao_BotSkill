@@ -148,15 +148,25 @@ def is_auth_error(status: int, body: str, system: str = "") -> bool:
     return False
 
 
-def is_write_action(action: str) -> bool:
+def is_write_action(action: str, path: str = "") -> bool:
+    """判定写操作：同时看 action 名与接口 path，避免只看名称漏判。
+
+    - 只读前缀（get/list/... / before/validate/preview）短路，避免 getCloseTypesArr
+      （含 set）、beforeAddToXxx（含 add）等预检接口被误判。
+    - 写关键字命中 action 名或 path 任一即为写。path 覆盖 pause / batchRestart /
+      updatePasswordNum / serverLog/save 这类 action 名不含动词的真实写操作。
+    - 执行器可用 spec["write_actions"] 显式覆盖（True/False）修正特例。
+    """
     a = (action or "").lower()
-    # get/list/query/page/… 开头一律只读（REST 惯例）。
-    # 不加这一条会把 getCloseTypesArr（含 set）、getLadderPriceInfo（含 add）误判成写操作。
-    if a.startswith(("get", "list", "query", "page", "search", "count", "detail", "fetch", "load", "find")):
+    p = (path or "").lower()
+    if (a.startswith(("get", "list", "query", "page", "search", "count", "detail",
+                      "fetch", "load", "find", "before", "validate", "preview"))
+            or "before" in a):
         return False
     write_words = ("create", "update", "delete", "add", "remove", "set", "save", "edit", "cancel",
-                   "void", "give", "import", "batch-", "upload", "apply", "submit")
-    return any(word in a for word in write_words)
+                   "void", "give", "import", "batch-", "upload", "apply", "submit", "pause",
+                   "restart", "batchend", "change", "confirm", "audit", "interrupt", "write")
+    return any(w in a for w in write_words) or any(w in p for w in write_words)
 
 
 def dynamic_value(value, cred=None):
@@ -898,7 +908,12 @@ def main(spec: dict, argv=None) -> int:
     method = args.method or action_spec.get("method") or "POST"
     content_type = args.content_type or action_spec.get("content_type") or "json"
 
-    if is_write_action(action) and not args.confirm_write and not args.dry_run:
+    # 写操作判定：执行器可用 spec["write_actions"] 显式覆盖（action→bool），
+    # 解决"pause/confirm/change 等真实写操作未命中关键字"与"before/import 预览被误判"两类问题。
+    # 未显式声明的 action 仍走原有关键字规则，保持向后兼容。
+    _explicit_write = spec.get("write_actions") or {}
+    is_write = _explicit_write[action] if action in _explicit_write else is_write_action(action, path)
+    if is_write and not args.confirm_write and not args.dry_run:
         print(json.dumps(error_result("WRITE_CONFIRM_REQUIRED", "写操作需要显式确认", system, spec["login_path"], action), ensure_ascii=False))
         return 2
 
@@ -918,7 +933,9 @@ def main(spec: dict, argv=None) -> int:
 
     cred = load_cred(spec["login_path"], spec.get("account_type"))
     login_meta = None
-    if not token_of(cred) and not args.dry_run and not args.no_auto_login:
+    # 写操作无凭证不自动登录（避免弹 GUI 代扫码后直接写）；要求用户先手动登录
+    if (not token_of(cred) and not args.dry_run and not args.no_auto_login
+            and not is_write):
         cred, login_meta = auto_login(spec["login_path"], args.login_timeout)
         token = token_of(cred or {})
     else:
@@ -956,7 +973,7 @@ def main(spec: dict, argv=None) -> int:
             out = call_once()
             result_json = out.get("json") or {}
             body_text = json.dumps(result_json, ensure_ascii=False) if isinstance(result_json, dict) else ""
-            if (not auto_retried and not args.no_auto_login and
+            if (not auto_retried and not args.no_auto_login and not is_write and
                     (str(result_json.get("code", "")) in ("40005", "40007", "40149", "40151", "40167") or
                      is_auth_error(200, body_text, system))):
                 cred, login_meta = auto_login(spec["login_path"], args.login_timeout)
@@ -966,7 +983,7 @@ def main(spec: dict, argv=None) -> int:
             break
         except urllib.error.HTTPError as error:
             body = error.read().decode("utf-8", errors="replace")[:1000]
-            if (not auto_retried and not args.no_auto_login and is_auth_error(error.code, body, system)):
+            if (not auto_retried and not args.no_auto_login and not is_write and is_auth_error(error.code, body, system)):
                 cred, login_meta = auto_login(spec["login_path"], args.login_timeout)
                 if token_of(cred or {}):
                     auto_retried = True
@@ -986,7 +1003,8 @@ def main(spec: dict, argv=None) -> int:
                                                "hint": "BI 取数任务超时：请加日期/维度筛选或减小数据量后重试"},
                                               ask_user=False), ensure_ascii=False))
                 return 2
-            if biz_code == "1004" and system == "bi" and not auto_retried and not args.no_auto_login:
+            if (biz_code == "1004" and system == "bi" and not is_write
+                    and not auto_retried and not args.no_auto_login):
                 cred, login_meta = auto_login(spec["login_path"], args.login_timeout)
                 if token_of(cred or {}):
                     auto_retried = True
@@ -1011,7 +1029,7 @@ def main(spec: dict, argv=None) -> int:
             print(json.dumps(error_result(err_name, f"HTTP {error.code}", system, spec["login_path"], action, {"status": error.code, "body": body, "login": login_meta}), ensure_ascii=False))
             return 2
         except (TimeoutError, socket.timeout) as error:
-            if (not auto_retried and not args.no_auto_login and not is_write_action(action)):
+            if (not auto_retried and not args.no_auto_login and not is_write):
                 cred, login_meta = auto_login(spec["login_path"], args.login_timeout)
                 if token_of(cred or {}, system):
                     auto_retried = True

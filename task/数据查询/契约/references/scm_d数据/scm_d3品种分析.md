@@ -38,7 +38,7 @@
 > 子板块：数据 → **品种分析**（页面 `#/statistic-analysis/product-analysis`；三个 tab 共用同一路由，靠 `tab` 参数切换）。
 > **账号归属**：通用（自营账号与摇钱树账号均可用）
 > 请求约定见 `scm_d3品种分析.md §3`（域名 `https://scm.ysbang.cn`、`Content-Type: application/json;charset=UTF-8`、公共参数、`code` 判定）。
-> 字段 ↔ UI 列对照、枚举全量见 `scm_d3品种分析.md`。以下参数与返回字段均来自**真实抓包**（`采集/Scm 系统_采集结果_数据板块_采集结果.json`）。
+> 字段 ↔ UI 列对照、枚举全量见 `scm_d3品种分析.md`。以下参数与返回字段均来自**真实抓包**（接口抓包）。
 
 #### 1. 总览
 

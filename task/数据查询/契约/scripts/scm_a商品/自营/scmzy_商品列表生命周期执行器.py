@@ -39,6 +39,13 @@ ACTIONS = {
  'es2_changeBindStatus': {'method': 'POST', 'path': '/scm-goods/WholesaleDrugES2/changeBindStatus', 'content_type': 'json', 'source': 'scmzy_商品列表生命周期.md', 'desc': '变更绑定状态', 'note': '由 SCM 前端 JS 逆向补全（main-ebcb9486.js）', 'scope': '通用'},
 }
 
+# 显式写操作覆盖：生命周期动作全部会改服务端状态，必须 --confirm-write
+WRITE_ACTIONS = {
+    "batchPause": True, "pause": True,
+    "batchRestart": True, "batchEnd": True,
+    "es2_changeBindStatus": True,
+}
+
 if __name__=="__main__":
     raise SystemExit(main({
         "doc":DOC,
@@ -48,4 +55,5 @@ if __name__=="__main__":
         "default_base":DEFAULT_BASE,
         "actions":ACTIONS,
         "common":COMMON,
+        "write_actions":WRITE_ACTIONS,
     }))

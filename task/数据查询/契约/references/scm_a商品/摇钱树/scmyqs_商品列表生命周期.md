@@ -229,7 +229,7 @@ POST /scm-goods/WholesaleDrugES2/changeBindStatus
 
 **待补 action**：`unBindAct`（拼团编辑页解除关联）。
 
-未封装接口用独立脚本：`sys.path.insert(0,'.../task/数据查询/查询引擎')` → `import 执行器核心 as core` → `core.token_of(cred,'scm')` + `urllib.request`。模板见历史任务区，非本包内置。
+未封装接口用独立脚本：`sys.path.insert(0, '<契约目录>/../查询引擎')` → `import 执行器核心 as core` → `core.token_of(cred,'scm')` + `urllib.request`。示例见同板块《商品列表商品查询》§5.4。
 
 ### 4.4 常见坑
 

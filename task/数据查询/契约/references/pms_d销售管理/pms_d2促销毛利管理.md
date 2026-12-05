@@ -128,7 +128,7 @@ HTTP 方法：`POST`（由脚本封装）。
 |---|---|
 | 凭证 | `--token` / `PMS_TOKEN` / `--state-file` 三选一 |
 | 登录 | 本包不登录；先 `python auth/pms_0登录器.py --status` 获取 token |
-| 默认状态文件 | 脚本默认 `~/.promo_profit_monitor/credential.json`，与登录器落点不同，必须显式传凭证 |
+| 默认状态文件 | 与登录器落点不同，必须显式传凭证 |
 | 成功码 | JSON `code=="40001"` 为成功 |
 | HTTP | HTTP >=400 直接报错 |
 | `401` | Token 失效，重新提供凭证 |

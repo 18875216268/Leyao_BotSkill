@@ -145,7 +145,7 @@
 --action list --set status=0 --out goods_list.json --print-data
 ```
 
-**字段中文对照**：见 `参考/scm_a1商品列表_字段_自营.md`。动态字段（`unitPrice{N}` 等）的档位数量、代号与中文名见 §4.3。
+**字段中文对照**：见本节字段对照。动态字段（`unitPrice{N}` 等）的档位数量、代号与中文名见 §4.3。
 
 ### 1.2 采购明细查询
 

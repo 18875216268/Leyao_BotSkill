@@ -12,14 +12,17 @@ kind 是自由标签，不枚举、不限制。
 from __future__ import annotations
 import argparse
 import json
-import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from ingest import normalize, ingest, INBOX, unit_id  # noqa: E402
+ROOT = HERE.parents[1]
+for _p in (HERE, str(ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, str(_p))
+from ingest import normalize, ingest, unit_id  # noqa: E402
+from resources import paths  # noqa: E402
 
 SESSION_FILE = "session_units.json"
 ARCHIVE_FILE = "archive.json"
@@ -31,7 +34,7 @@ def _now() -> str:
 
 def _load() -> list[dict]:
     """仅会话池（capture/correct 用）。"""
-    p = INBOX / SESSION_FILE
+    p = paths.inbox_dir() / SESSION_FILE
     if not p.exists():
         return []
     try:
@@ -49,9 +52,10 @@ def _load_all_with_origin() -> tuple[list[dict], dict[str, Path]]:
     """
     units: list[dict] = []
     origin: dict[str, Path] = {}
-    if not INBOX.exists():
+    inbox = paths.inbox_dir()
+    if not inbox.exists():
         return units, origin
-    for f in sorted(INBOX.glob("*.json")):
+    for f in sorted(inbox.glob("*.json")):
         if "archive" in f.name:
             continue
         try:
@@ -127,7 +131,7 @@ def credit(unit_ident: str, verdict: str, *, note: str = "") -> dict:
 
     # 写回来源文件（可能是 task_contracts / pool_inject / distilled 等）
     if target_file is None:
-        target_file = INBOX / SESSION_FILE
+        target_file = paths.inbox_dir() / SESSION_FILE
     try:
         file_units = json.loads(target_file.read_text(encoding="utf-8"))
         for i, fu in enumerate(file_units):
@@ -163,7 +167,7 @@ def correct(question: str, correct_answer: str, *, old_unit_id: str = "") -> dic
     new = capture(f"{question} {correct_answer}", kind="correction",
                   trigger=[question, correct_answer[:80]], tags=["correction"])
     if old_unit_id:
-        p = INBOX / ARCHIVE_FILE
+        p = paths.inbox_dir() / ARCHIVE_FILE
         archived = []
         if p.exists():
             try:
@@ -222,6 +226,7 @@ def main() -> int:
     sub.add_parser("stats", help="会话池统计")
 
     a = ap.parse_args()
+    paths.ensure_userarea()
     if a.cmd == "note":
         r = capture(a.description, kind=a.kind, trigger=a.trigger or None,
                     executor_path=a.executor or None, action=a.action or None)

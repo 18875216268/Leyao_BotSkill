@@ -1,6 +1,6 @@
 # 统一可描述单元 · 规范
 
-> 从 MemOS skill_mem_prompt.py 提炼的原生规范（不依赖 MemOS 源码）。
+> 统一语义单元规范；不依赖任何外部运行时。
 > 一切可描述内容——知识、口径、工具链、操作链、用户偏好、失败教训、交付模板——都用同一容器。
 
 ## 单元结构
@@ -29,16 +29,16 @@
 | `tags` | 自由标注，类型涌现 | ✅ 是 |
 | `others` | 标准字段外的任意补充（pool_id/tier/trust/path…）| ❌ 否 |
 
-## 关键设计（来自 MemOS，原生化）
+## 关键设计
 
 1. **统一容器，不预设分类**——用户行为/偏好/知识/工具/链路都进同一结构，类型靠 tags 涌现
-2. **description 通用化**——写"这类任务怎么做"，不写"这次具体做了什么"（MemOS 原文：Universal purpose and applicability）
+2. **description 通用化**——写"这类任务怎么做"，不写"这次具体做了什么"
 3. **procedure 可复用**——步骤抽象成通用流程，去掉具体细节
 4. **experience 是教训**——踩过的坑、最佳实践，不是事实陈述
 5. **语义进 OS，本体留原地**——执行器代码、字段精确表、原文不搬进单元，只存 path 指针
 
 ## 存储
 
-- 位置：用户区 `LEYAO_SEED_HOME/os-data/inbox/*.json`（技能更新不覆盖）
+- 位置：用户区 `data/inbox/*.json`（根路径由 `resources/paths.py` 解析，技能更新不覆盖）
 - 生成：register/ 脚本从 L2 资产 + 两池同步生成
 - 检索：runtime/recall.py（core.py 的 BM25 + 中文 bigram），memos_client.py 为 CLI 入口

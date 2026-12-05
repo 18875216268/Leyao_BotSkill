@@ -133,7 +133,7 @@ python scripts/scm_b订单/scm_b1订单列表执行器.py --action export \
 
 #### 4. 返回字段（行级，节选）
 
-> **2026-11-12 实测全量**：抓真实响应得 `data={pageNo,pageSize,totalRecord,totalPage,results[]}`，返回行 **177 个顶层字段 + `orderDetails[]` 内 53 字段**（本次 `totalRecord=12`）。全量键名清单见本文档字段对照（§5），分组映射见 `scm_b1订单列表.md §2`，原始响应 `过程区/账号权限实测/response_dump.json`。下表为核心分组：
+> **全量字段**：接口响应得 `data={pageNo,pageSize,totalRecord,totalPage,results[]}`，返回行 **177 个顶层字段 + `orderDetails[]` 内 53 字段**。全量键名清单见本文档字段对照（§5），分组映射见 `scm_b1订单列表.md §2`。下表为核心分组：
 
 - **订单标识**：`orderId` `orderSn` `orderTypeName` `className` `orderTime` `status` `processStatus`/`processStatusName`
 - **物流**：`logisticsId` `logisticsNo` `logisticsName` `isCar` `thirdDelivery` `isLogistReject`

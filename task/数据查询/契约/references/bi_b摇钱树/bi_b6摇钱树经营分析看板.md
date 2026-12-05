@@ -598,7 +598,7 @@
 轮询 `GET /api/task/{taskId}` → FINISHED → `result.exportPath`(zip)。
 
 
-本看板实测导出请求抓到 33 卡（evidence/export_body_all_boards.json）。
+本看板可导出 33 张卡片。
 
 
 #### 边际利润率分层

@@ -82,7 +82,7 @@ def eval_dedup():
         import importlib
         importlib.reload(recall)
         import ingest as ing
-        ib = tmp / "os-data" / "inbox"; ib.mkdir(parents=True, exist_ok=True)
+        ib = tmp / "data" / "inbox"; ib.mkdir(parents=True, exist_ok=True)
         auth = "客户欠款权威口径：应收余额取dobill表已出库未回款金额"
         units = [{"description": auth, "trigger": ["客户欠款"], "tags": [], "others": {}}]
         for i in range(20):
@@ -111,7 +111,7 @@ def eval_archived():
     try:
         import importlib
         importlib.reload(recall)
-        ib = tmp / "os-data" / "inbox"; ib.mkdir(parents=True, exist_ok=True)
+        ib = tmp / "data" / "inbox"; ib.mkdir(parents=True, exist_ok=True)
         u = {"description": "客户欠款权威口径：应收dobill表", "trigger": ["客户欠款"],
              "tags": [], "others": {"source": "builtin"}}
         uid = core.unit_id(u)
@@ -136,7 +136,7 @@ def _isolated_env():
     temp_root = Path(tempfile.mkdtemp(prefix="eval-loop-"))
     old_home = os.environ.get("LEYAO_SEED_HOME")
     os.environ["LEYAO_SEED_HOME"] = str(temp_root)
-    ib = temp_root / "os-data" / "inbox"
+    ib = temp_root / "data" / "inbox"
     ib.mkdir(parents=True, exist_ok=True)
     for name in ("ingest", "recall", "session", "memos_client"):
         mod = __import__(name)
@@ -205,7 +205,7 @@ def eval_full_loop():
 
         code1, r1 = call_distill()
         du = json.loads((ib / "distilled_units.json").read_text(encoding="utf-8"))
-        da = json.loads((ib / "distilled_archive.json").read_text(encoding="utf-8"))
+        da = json.loads((ib / "archive.json").read_text(encoding="utf-8"))
         add("闭环:蒸馏落盘一致",
             r1["processed"] == 1 and r1["archived"] == 1 and len(du) == 1,
             f"processed={r1['processed']} archived={r1['archived']} units={len(du)}")
@@ -237,9 +237,9 @@ def eval_full_loop():
 
 
 def eval_version_sync():
-    """L4 断裂点守门：三处版本必须一致（v4.2.1 新增）。
+    """L5 断裂点守门：三处版本必须一致。
 
-    L4 version/VERSION.md 是声明层，无代码引用，靠人工同步——
+    L5 version/VERSION.md 是声明层，无代码引用，靠人工同步——
     上一轮实测出现 2.1.0 vs 2.3.1 的事实分叉。此断言让版本漂移
     变成 eval 失败（退出码非 0），不再依赖人记住。
     """
@@ -297,10 +297,13 @@ def eval_single_user_home():
             for n in ast.walk(stmt):
                 if isinstance(n, ast.Constant) and isinstance(n.value, str):
                     literals.add(n.value)
-    points = any("leyao-seed" in s for s in literals) and "query" in literals
-    legacy = any("yaobangbang" in s for s in literals)
-    add("架构:单一用户区根", points and not legacy,
-        f"leyao-seed/query={points} legacy_code_literal={legacy}")
+    # 阶段 3 起 L2 只委托 resources/paths.index_dir，本地不再定义任何根路径字面量
+    delegates = bool(fn) and any(
+        isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+        and n.func.attr == "index_dir" for n in ast.walk(fn))
+    legacy = any("yaobangbang" in s or ".runtime" in s for s in literals)
+    add("架构:单一用户区根", delegates and not legacy,
+        f"delegate_index_dir={delegates} legacy_code_literal={legacy}")
     # 向量零残留：查询引擎全目录不得出现 fastembed / 向量文件 / 兼容参数
     pat = re.compile(r"fastembed|向量\.f16|VEC_IDS|with-vector|no-vector|bge-small")
     hits = []
@@ -326,7 +329,7 @@ def eval_executor_contract():
     if not home:
         base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
         home = str(base / "leyao-seed")
-    idx_path = Path(home) / "query" / "索引源.json"
+    idx_path = Path(home) / "data" / "index" / "索引源.json"
     if not idx_path.exists():
         add("任务:ACTIONS三层守恒", False, f"索引源缺失={idx_path}")
         return
@@ -368,6 +371,421 @@ def eval_executor_contract():
         f"detail={(hash_bad + per_bad)[:3]}")
 
 
+def eval_architecture():
+    """v2.2 架构守门：静态可见结构 + 行为探针，去伪证明、空集合失败。"""
+    import ast
+    import contextlib
+    import importlib
+    import io
+    import sqlite3
+    import subprocess
+
+    root = Path(__file__).resolve().parents[2]
+    L2 = sorted((root / "task" / "数据查询" / "查询引擎").glob("*.py"))
+    L3 = sorted({f for d in ("evolution/runtime", "evolution/register", "evolution/loader/scripts")
+                 for f in (root / d).glob("*.py")})
+    RES = sorted((root / "resources").glob("*.py"))
+    L23 = L2 + L3
+
+    def parse(f):
+        try:
+            return ast.parse(f.read_text(encoding="utf-8"))
+        except Exception:
+            return None
+
+    def imports_of(f):
+        tree = parse(f)
+        out = []
+        if tree is None:
+            return out
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                out += [a.name for a in n.names]
+            elif isinstance(n, ast.ImportFrom) and n.module:
+                out.append(n.module)
+        return out
+
+    # 1) 路径解析唯一：模块级路径常量 + 根字面量（凭证探测/eval 自身白名单）
+    path_consts = {"USER_HOME", "USER_ROOT", "QUEUE", "INBOX", "CACHE",
+                   "INDEX_CACHE", "POOL_ENDPOINT"}
+    bad = []
+    for f in L23:
+        if f.name in ("自检.py", "eval.py"):
+            continue
+        tree = parse(f)
+        if tree is None:
+            continue
+        for n in tree.body:
+            if isinstance(n, (ast.Assign, ast.AnnAssign)):
+                tg = n.targets if isinstance(n, ast.Assign) else [n.target]
+                for t in tg:
+                    if isinstance(t, ast.Name) and t.id in path_consts:
+                        bad.append(f"{f.name}:{n.lineno}:{t.id}")
+        for n in ast.walk(tree):
+            if not (isinstance(n, ast.Constant) and isinstance(n.value, str)):
+                continue
+            s = n.value
+            if "LOCALAPPDATA" in s or "XDG_DATA_HOME" in s:
+                bad.append(f"{f.name}:{n.lineno}:env_literal")
+            if ("/leyao-seed" in s or "\\leyao-seed" in s or
+                    "leyao-seed/" in s or s == "leyao-seed"):
+                bad.append(f"{f.name}:{n.lineno}:root_literal")
+    add("架构:路径解析唯一", len(L23) > 0 and not bad,
+        f"scanned={len(L23)} hits={bad[:5]} count={len(bad)}")
+
+    # 2) 三平台行为探针 + 3) override 语义（真实执行 user_home，不数字符串）
+    import resources.paths as P
+    snap = (sys.platform, os.environ.get("LEYAO_SEED_HOME"),
+            os.environ.get("LOCALAPPDATA"), os.environ.get("XDG_DATA_HOME"))
+    try:
+        paths_by_plat = {}
+        for plat in ("win32", "darwin", "linux"):
+            sys.platform = plat
+            for k in ("LEYAO_SEED_HOME", "LOCALAPPDATA", "XDG_DATA_HOME"):
+                os.environ.pop(k, None)
+            if plat == "win32":
+                os.environ["LOCALAPPDATA"] = "C:/Probe/Local"
+            elif plat == "linux":
+                os.environ["XDG_DATA_HOME"] = "C:/Probe/XDG"
+            paths_by_plat[plat] = P.user_home().as_posix()
+        ok_plat = (paths_by_plat["win32"].endswith("Local/leyao-seed") and
+                   paths_by_plat["darwin"].endswith("Library/Application Support/leyao-seed") and
+                   paths_by_plat["linux"].endswith("XDG/leyao-seed"))
+        add("架构:三平台分支完整", ok_plat, f"paths={paths_by_plat}")
+
+        sys.platform = "win32"
+        os.environ["LEYAO_SEED_HOME"] = "relative/x"
+        try:
+            P.user_home()
+            relative_rejected = False
+        except RuntimeError:
+            relative_rejected = True
+        os.environ["LEYAO_SEED_HOME"] = "   "
+        blank_default = P.user_home().as_posix().endswith("Local/leyao-seed")
+        os.environ["LEYAO_SEED_HOME"] = "~/ProbeHome"
+        tilde_abs = P.user_home().is_absolute()
+        add("架构:override语义", relative_rejected and blank_default and tilde_abs,
+            f"relative_reject={relative_rejected} blank_default={blank_default} tilde_abs={tilde_abs}")
+    finally:
+        sys.platform = snap[0]
+        for k, v in (("LEYAO_SEED_HOME", snap[1]), ("LOCALAPPDATA", snap[2]),
+                     ("XDG_DATA_HOME", snap[3])):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    # 4) 池地址单一源（可执行配置域）
+    cfg_hits = []
+    for f in sorted(root.rglob("*")):
+        if f.suffix not in (".py", ".json") or "_backup" in f.as_posix():
+            continue
+        if f.name == "eval.py":   # 守门自身含断言字面量，显式白名单
+            continue
+        try:
+            txt = f.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            continue
+        if "lyzsk.cfdaili.top" in txt:
+            cfg_hits.append(f.relative_to(root).as_posix())
+    add("架构:池地址单一源", cfg_hits == ["evolution/loader/registry.json"],
+        f"hits={cfg_hits}")
+
+    # 5) 无包内 fallback
+    fb = []
+    for f in sorted(root.rglob("*.py")):
+        if "_backup" in f.as_posix() or f.name == "eval.py":
+            continue
+        txt = f.read_text(encoding="utf-8", errors="ignore")
+        if ".runtime" in txt or ".leyao-kb" in txt:
+            fb.append(f.relative_to(root).as_posix())
+    add("架构:无包内fallback", not fb, f"hits={fb[:5]}")
+
+    # 6) 顶层 mkdir（import 副作用）
+    top_mkdir = []
+    for f in L3 + RES:
+        tree = parse(f)
+        if tree is None:
+            continue
+        for n in tree.body:
+            if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call):
+                fn = n.value.func
+                if isinstance(fn, ast.Attribute) and fn.attr == "mkdir":
+                    top_mkdir.append(f.name)
+    add("架构:无import时mkdir", not top_mkdir, f"hits={top_mkdir[:5]}")
+
+    # 7) query 兼容别名实跑（退出码非 0 才算移除）
+    r = subprocess.run(
+        [sys.executable, "-S", str(root / "evolution/runtime/memos_client.py"),
+         "query", "客户欠款"], capture_output=True, text=True,
+        encoding="utf-8", errors="replace")
+    add("架构:无query别名", r.returncode != 0, f"exit={r.returncode}")
+
+    # 8) 隔离 env 导入不建目录
+    probe = Path(tempfile.mkdtemp(prefix="eval-arch-"))
+    old_home = os.environ.get("LEYAO_SEED_HOME")
+    os.environ["LEYAO_SEED_HOME"] = str(probe / "fresh")
+    try:
+        importlib.reload(P)
+        for name in ("recall", "ingest", "session", "memos_client"):
+            importlib.reload(importlib.import_module(name))
+        created = [p.name for p in probe.rglob("*")]
+        add("架构:无import副作用", not created, f"created={created[:5]}")
+    finally:
+        if old_home is None:
+            os.environ.pop("LEYAO_SEED_HOME", None)
+        else:
+            os.environ["LEYAO_SEED_HOME"] = old_home
+        importlib.reload(P)
+        for name in ("recall", "ingest", "session", "memos_client"):
+            importlib.reload(importlib.import_module(name))
+
+    # 9) 非根 cwd 启动探针（bootstrap 覆盖 L2/L3 主要入口）
+    entries = ("evolution/runtime/memos_client.py", "evolution/runtime/recall.py",
+               "evolution/runtime/ingest.py", "evolution/runtime/session.py",
+               "evolution/register/register_task.py", "evolution/register/sync_pool.py",
+               "evolution/loader/scripts/hub.py", "task/数据查询/查询引擎/基础.py")
+    bad_entries = []
+    for e in entries:
+        r = subprocess.run([sys.executable, "-S", str(root / e), "--help"],
+                           cwd=str(probe), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            bad_entries.append(f"{e}:{r.returncode}")
+    add("架构:导入bootstrap有效", not bad_entries, f"bad={bad_entries}")
+
+    # 10) 归档单文件（写者不得再写 distilled_archive.json）
+    writers = []
+    for f in sorted(root.rglob("*.py")):
+        if "_backup" in f.as_posix() or f.name in ("eval.py", "migrate_userarea.py"):
+            continue
+        if "distilled_archive.json" in f.read_text(encoding="utf-8", errors="ignore"):
+            writers.append(f.name)
+    recall_src = (root / "evolution/runtime/recall.py").read_text(encoding="utf-8")
+    add("架构:归档单文件",
+        not writers and "archive.json" in recall_src and "distilled_archive" not in recall_src,
+        f"writers={writers}")
+
+    # 11) L2/L3 无互依 + 12) 资源层零反向依赖
+    l2_bad = [f.name for f in L2 if any(m == "evolution" or m.startswith("evolution.")
+                                        for m in imports_of(f))]
+    l3_bad = [f.name for f in L3 if any(m == "task" or m.startswith("task.")
+                                        for m in imports_of(f))]
+    add("架构:L2L3无互依", not l2_bad and not l3_bad,
+        f"l2_to_l3={l2_bad[:3]} l3_to_l2={l3_bad[:3]}")
+    res_bad = [f.name for f in RES if any(m in ("task", "evolution") or
+                                          m.startswith(("task.", "evolution."))
+                                          for m in imports_of(f))]
+    add("架构:资源层零反向依赖", not res_bad, f"hits={res_bad[:5]}")
+
+    # 13) 迁移守门完备：隔离目录行为测试（不用关键词计数）
+    mt = Path(tempfile.mkdtemp(prefix="eval-mig-"))
+    old_home, new_home = mt / "old", mt / "new"
+    ib = old_home / "os-data" / "inbox"
+    q = old_home / "query"
+    ib.mkdir(parents=True)
+    q.mkdir(parents=True)
+    unit = {"description": "客户欠款口径：应收余额取dobill表", "trigger": ["客户欠款"],
+            "tags": [], "others": {"source": "builtin"}}
+    (ib / "task_contracts.json").write_text(json.dumps([unit], ensure_ascii=False), encoding="utf-8")
+    con = sqlite3.connect(q / "索引.db")
+    con.execute("CREATE TABLE cards(id TEXT, title TEXT)")
+    con.execute("INSERT INTO cards VALUES (?,?)", ("c1", "客户欠款"))
+    con.commit()
+    con.close()
+    mig_env = dict(os.environ, LEYAO_SEED_HOME=str(new_home))
+
+    def mig_call(*args):
+        rr = subprocess.run(
+            [sys.executable, "-S", str(root / "resources/migrate_userarea.py"),
+             "--legacy-home", str(old_home), "--legacy-query-home", str(old_home), *args],
+            env=mig_env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return rr.returncode, json.loads(rr.stdout)
+
+    _, plan = mig_call()
+    rc, res = mig_call("--execute")
+    _, again = mig_call("--execute")
+    mig_ok = (rc == 0 and res["ok"] and res["verify"]["units_ok"] and
+              res["verify"]["db_ok"] and res["verify"]["db_triplet_ok"] and
+              res["restore_drill"]["ok"] and again["copied"]["copied"] == 0)
+    add("架构:迁移守门完备", mig_ok,
+        f"plan_ok={plan['can_execute']} verify={res['verify']['ok']} "
+        f"drill={res['restore_drill']['ok']} idempotent={again['copied']['copied'] == 0}")
+
+    # 14) recall 输出契约（正常命中 + harvest 分支非空 unit_id）
+    hits = recall.search("客户欠款", 3)
+    normal_ok = bool(hits) and all(all(k in h for k in ("pool_id", "payload", "unit_id", "score"))
+                                   for h in hits)
+    harvest_home = os.environ.get("LEYAO_SEED_HOME")
+    os.environ["LEYAO_SEED_HOME"] = str(mt / "empty")
+    try:
+        importlib.reload(recall)
+        fh = recall.search("客户欠款", 3)
+        harvest_ok = all(h.get("unit_id") and "pool_id" in h for h in fh)
+        add("闭环:recall输出契约", normal_ok and harvest_ok,
+            f"normal={len(hits)} harvest={len(fh)}")
+    finally:
+        if harvest_home is None:
+            os.environ.pop("LEYAO_SEED_HOME", None)
+        else:
+            os.environ["LEYAO_SEED_HOME"] = harvest_home
+        importlib.reload(recall)
+
+    # 15) hub read 空结果必须 not_found（monkeypatch 真实调用链）
+    scripts = str(root / "evolution/loader/scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import hub as hub_mod
+    original_fetch = hub_mod.pool.fetch_by_ids
+    hub_mod.pool.fetch_by_ids = lambda *a, **k: {"items": []}
+    try:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            hrc = hub_mod.cmd_read(argparse.Namespace(pool_id="none"))
+        hout = json.loads(buf.getvalue())
+        add("闭环:hub空结果", hrc == 0 and hout.get("ok") is False and
+            hout.get("status") == "not_found", f"status={hout.get('status')}")
+    finally:
+        hub_mod.pool.fetch_by_ids = original_fetch
+
+
+def eval_write_guard():
+    """写操作显式覆盖守门：核心必支持 write_actions；执行器声明不得含幽灵 action。
+
+    静态守门只证明"声明可见"，不替代运行时确认行为（见架构守门边界说明）。
+    """
+    import ast as _ast
+
+    root = Path(__file__).resolve().parents[2]
+    core = root / "task" / "数据查询" / "查询引擎" / "执行器核心.py"
+    core_txt = core.read_text(encoding="utf-8", errors="replace")
+    core_ok = ('spec.get("write_actions")' in core_txt and "is_write =" in core_txt and
+               "not is_write" in core_txt)
+    add("任务:写覆盖核心支持", core_ok,
+        f"write_actions_dispatch={core_ok}")
+
+    scripts = root / "task" / "数据查询" / "契约" / "scripts"
+    decl, ghost, with_guard = set(), [], 0
+    for f in sorted(scripts.rglob("*执行器.py")):
+        if "_backup" in f.as_posix():
+            continue
+        try:
+            tree = _ast.parse(f.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        syms = {}
+        for n in tree.body:
+            if isinstance(n, _ast.Assign) and any(isinstance(t, _ast.Name) for t in n.targets):
+                name = next(t.id for t in n.targets if isinstance(t, _ast.Name))
+                if name in ("ACTIONS", "WRITE_ACTIONS") and isinstance(n.value, _ast.Dict):
+                    syms[name] = {k.value for k in n.value.keys if isinstance(k, _ast.Constant)}
+        if "WRITE_ACTIONS" not in syms:
+            continue
+        with_guard += 1
+        decl |= syms["WRITE_ACTIONS"]
+        ghost += [f"{f.name}:{x}" for x in sorted(syms["WRITE_ACTIONS"] - syms.get("ACTIONS", set()))]
+    # 扫描目标为空即失败（避免 ArchUnit 式空集合假通过）
+    add("任务:写覆盖无幽灵action", with_guard > 0 and not ghost,
+        f"guarded_executors={with_guard} declared_refs={len(decl)} ghost={ghost[:5]}")
+
+    # 写判定必须同时看 path：action 名不含动词但 path 是真实写操作时也要判为写。
+    # 覆盖 pause / batchRestart / updatePasswordNum / serverLog/save 这类历史漏判。
+    sys.path.insert(0, str(root / "task" / "数据查询" / "查询引擎"))
+    try:
+        from 执行器核心 import is_write_action as _iwa
+        probes = [
+            ("pause", "/scm-goods/WholesaleDrugES2/pause", True),
+            ("batchRestart", "/scm-goods/WholesaleDrugES2/batchRestart", True),
+            ("password_num", "/datacenter_pms/web/exportinfo/updatePasswordNum/pv4860", True),
+            ("data", "/datacenter_pms/web/system/serverLog/save/pv14301", True),
+            ("getCloseTypesArr", "/scm-goods/wholesaleDrug/getCloseTypesArr", False),
+            ("wsList", "/scm-goods/wholesaleDrug/wsList", False),
+            ("beforeAddToGroupWsAct", "/scm-goods/drug/beforeAddToGroupWsAct", False),
+        ]
+        bad_probe = [f"{a}@{p}" for a, p, want in probes if _iwa(a, p) != want]
+    except Exception as exc:
+        bad_probe = [f"IMPORT_ERROR:{exc}"]
+    add("任务:写判定含path探针", not bad_probe,
+        f"probes={len(probes)} bad={bad_probe}")
+
+
+def eval_doc_purity():
+    """文档无外部工作区引用（对应 version/PRINCIPLES.md §2）。"""
+    root = Path(__file__).resolve().parents[2]
+    banned = ("任务区/", "任务区\\", "过程区/", "过程区\\", "yaobangbang", "0公共",
+              "乐药种子库", "乐药种子v1222", "zhixiaobo", "evidence/", "results/source/",
+              "采集/", "MemOS", "已做过的逆向", "复测证据", "非本包内置",
+              "processor/", "~/.codebuddy", "~/.workbuddy", "本机实测", "已实测存在",
+              "（已装", "TEST_REPORT.md")
+    # 原则文档必须列举禁用词，属守门自身声明，显式排除
+    docs = [f for f in root.rglob("*.md")
+            if "_backup" not in f.as_posix() and f.name != "PRINCIPLES.md"]
+    hits = []
+    for f in docs:
+        for i, line in enumerate(f.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+            if any(b in line for b in banned):
+                hits.append(f"{f.relative_to(root).as_posix()}:L{i}")
+    add("架构:文档无外部工作区引用", bool(docs) and not hits,
+        f"scanned_docs={len(docs)} violations={len(hits)} {hits[:3]}")
+
+
+def eval_entry_routing():
+    """L1 入口路由完整性：锚点可解析 + 参考文档存在且被引用 + 命令路径可达。
+
+    对应 version/PRINCIPLES.md §6（渐进披露）与 §9（守门对应）。
+    入口文档是全包唯一导航源，指针失效会让 agent 拿到死链，必须机器守门。
+    """
+    import re
+    root = Path(__file__).resolve().parents[2]
+    skill = (root / "SKILL.md").read_text(encoding="utf-8")
+    ref_dir = root / "references"
+
+    # 1) 稳定锚点：从包内所有 md 动态抽取「SKILL.md §X」引用，逐一核对入口有对应标题。
+    #    动态抽取而非硬编码，将来新增引用若忘了在入口建锚点，立刻失败。
+    cite_re = re.compile(r"SKILL\.md[`\s]*(§[\w.]+)")
+    cites = set()
+    for f in root.rglob("*.md"):
+        if "_backup" in f.as_posix() or f.name == "eval.py":
+            continue
+        cites |= set(cite_re.findall(f.read_text(encoding="utf-8", errors="ignore")))
+    heads = set(re.findall(r"(?m)^#{2,4}\s+(§[\w.]+)", skill))
+    broken = sorted(c for c in cites if c not in heads)
+    add("入口:锚点可解析", bool(cites) and not broken,
+        f"cited={len(cites)} heads={len(heads)} broken={broken[:5]}")
+
+    # 2) 路由表指向的 references 文档全部存在
+    refs = sorted(set(re.findall(r"references/([A-Za-z0-9_-]+\.md)", skill)))
+    ghost = [r for r in refs if not (ref_dir / r).exists()]
+    add("入口:路由指针有效", bool(refs) and not ghost,
+        f"refs={refs} ghost={ghost}")
+
+    # 3) references 目录无孤儿（每份都被入口引用）
+    actual = sorted(f.name for f in ref_dir.glob("*.md"))
+    orphan = [f for f in actual if f not in refs]
+    add("入口:无孤儿参考文档", bool(actual) and not orphan,
+        f"actual={actual} orphan={orphan}")
+
+    # 4) 入口 + 参考文档中的 .py 命令路径必须在包内存在
+    scripts = set(re.findall(r"([\w\u4e00-\u9fa9/\\]+执行器\.py)", skill))
+    for f in ref_dir.glob("*.md"):
+        scripts |= set(re.findall(r"([\w\u4e00-\u9fa9/\\]+\.py)",
+                                  f.read_text(encoding="utf-8")))
+    # 两类路径：包内相对路径（task/... evolution/...）与 L2 简写（数据查询/...）
+    broken = []
+    for s in scripts:
+        p = s.replace("\\", "/")
+        if p.startswith(("task/", "evolution/", "resources/", "version/")):
+            cand = root / p
+        elif p.startswith("数据查询/"):
+            cand = root / "task" / p
+        else:
+            continue
+        if not cand.exists():
+            broken.append(p)
+    add("入口:命令路径可达", not broken,
+        f"scanned_paths={len(scripts)} broken={broken[:5]}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="进化层内嵌回归评测")
     ap.add_argument("--quick", action="store_true", help="只跑召回质量")
@@ -380,11 +798,15 @@ def main():
     eval_single_user_home()
     if not a.quick:
         eval_executor_contract()
+        eval_write_guard()
         eval_dedup()
         eval_archived()
         eval_meta()
         eval_full_loop()
         eval_cross_batch_dedup()
+        eval_architecture()
+        eval_doc_purity()
+        eval_entry_routing()
 
     strict = [r for r in results if r["level"] == "strict"]
     strict_pass = sum(1 for r in strict if r["ok"])

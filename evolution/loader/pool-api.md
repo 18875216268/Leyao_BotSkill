@@ -8,6 +8,8 @@
 
 ## 端点
 
+> **地址唯一可改点**：`evolution/loader/registry.json` 的 `ops-pool.endpoint`。`hub.py` 与 `sync_pool.py` 均委托 `registry.endpoint()` 读取，代码内不保留第二份地址。本页 URL 是契约说明性引用，不是配置源。
+
 ```text
 GET https://lyzsk.cfdaili.top/api/pool
   ?q=<关键词>            # 关键词检索（留空 = 默认热度列表）

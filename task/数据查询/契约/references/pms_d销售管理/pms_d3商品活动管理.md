@@ -15,7 +15,7 @@
 > | **为什么存在** | 自营账号的商品活动生命周期被「自动运营」接管，SCM 侧无法生效（软成功/40003），必须走 PMS |
 >
 > **与 SCM 的关系**：
-> - SCM 的 `scm_a1商品列表_自营.md` 涉及自营代管的地方，都会**指引到本文**（标记 `④ 转PMS`）
+> - SCM 的《商品列表（自营）》契约 涉及自营代管的地方，都会**指引到本文**（标记 `④ 转PMS`）
 > - SCM 的 `pause`/`batchPause`/`batchRestart`/`batchEnd`/`editMaxAmountPerStore` 是 **SCM 原生接口**（摇钱树真生效），
 >   对自营账号返回 `40001 软成功` 或 `40003`，此时应改走本文
 > - **商品查询两边都有**（SCM 的 `wsList` 与 PMS 的 `query_one_fixed`），这是各自系统的原生能力，
@@ -249,7 +249,7 @@
 
 > **前端源码常量（2026-11-17 Scrapling 逆向 chunk 99623）**：`Pe={DOING:5, TO_START:0, off_SALE:3, off_SALE_STOCK_OUT:4, UN_SALE:6}`；状态筛选选项 `Ee` 含"进行中/待开始/已下架/缺货下架/未销售"五项。
 > **PMS 只有上架/下架两态**：`ACTIVITY_STATUS_TEXT={5:'上架',3:'下架'}`、`ACTIVITY_STATUS_UPDATE_CODES={5:[2,0],3:[1]}`，**不存在"结束/终态"码**（`7`=已结束属 SCM 枚举）。
-> **与 SCM 勿混**：SCM `status` = `0`进行中/`4`已下架/`7`已结束（见 `references/scm_a商品/scm_a1商品列表_自营.md §2.1.4`）。
+> **与 SCM 勿混**：SCM `status` = `0`进行中/`4`已下架/`7`已结束（见 SCM《商品列表（自营）》契约 §2.1.4）。
 
 ##### 2.7 标准定位流程（写操作前必做）
 

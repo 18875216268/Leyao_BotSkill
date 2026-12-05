@@ -171,7 +171,7 @@
 | 额外校验 | 无确认弹窗；提交即提示「成功发起请求...」 |
 | 错误处理 | HTTP400→`COUPON_LIMIT`；`needLogin` 或含登录字样→`LOGIN_EXPIRED`（触发重新登录） |
 | 结果展示 | 成功：`data.success[]` 逐条；失败：`data.failed` 按 reason 分组逐条提示 |
-| 自助任务 | 后台 `zizhu.js` 监听共享券 `tasks`（status=pending），自动抢占并以 amount=1、任务自带 parse_mode 执行，完成后写回 done/failed |
+| 自助任务 | 后台任务监听共享券 `tasks`（status=pending），自动抢占并以 amount=1、任务自带 parse_mode 执行，完成后写回 done/failed |
 
 ---
 
@@ -210,7 +210,7 @@
 ###### 如何刷新抢券时间
 - 齿轮按钮 `#yhquan-hd-time-setting` → 弹窗「刷新设置」，提示原文「开启后，系统会定时将抢券活动时间刷新到当前优惠券有效期内。」
 - 选项：`auto`=自动刷新 / `manual`=不自动刷新（默认 manual）
-- 生效条件：仅「启用 + 公共共享」时可设置；后台 `sx.js` 每 **30 分钟** 检查 `time_refresh_behavior==='auto'` 的活动，把抢券时间改为今天~今天+2（≤券结束日），调 `editActivity` 并写回共享库 `grab_time`/`time_refresh_updated_at`
+- 生效条件：仅「启用 + 公共共享」时可设置；后台定时任务每 **30 分钟** 检查 `time_refresh_behavior==='auto'` 的活动，把抢券时间改为今天~今天+2（≤券结束日），调 `editActivity` 并写回共享库 `grab_time`/`time_refresh_updated_at`
 - 活动弹窗内的小「刷新」按钮是重置表单默认值（`applyAllDefaultsUI`），与自动刷新不同
 
 ##### 4.3 领券对象（storeSubTypes）
@@ -253,16 +253,16 @@ activities{activityId:{activity_name,total_limit,store_limit,
 ##### 4.5 可用状态设置与启停
 - 控件 `#yhquan-hd-availability`：`enabled`=启用（`isClose:0`）｜`disabled`=禁用（`isClose:1`）
 - 无独立启停按钮：选择后点底部「保存」→ F 组 `disableActivity`（`id`, `isClose`, `storeSubTypes`）→ 无确认弹窗
-- 共享模式 `public/private`：高折扣券（满减<2000 或折扣<0.98）设「启用+公共共享」时 `jy.js` 校验拦截，提示「免邮券暂不支持共享！」「优惠较大，请设置至少1个区域！」「优惠力度过大，请设置领券对象和区域！」→ 按提示补领券对象/区域，或保持私有
+- 共享模式 `public/private`：高折扣券（满减<2000 或折扣<0.98）设「启用+公共共享」时前端校验拦截，提示「免邮券暂不支持共享！」「优惠较大，请设置至少1个区域！」「优惠力度过大，请设置领券对象和区域！」→ 按提示补领券对象/区域，或保持私有
 
 ##### 4.6 活动其他操作
 | 操作 | 接口/方式 | 确认 |
 |---|---|---|
 | 查看/切换活动 | 点活动项 `.yhquan-hd-activity-item` → `getActivity` 载入表单 | 无 |
 | 删除活动 | 先 `disableActivity` 再 `deleteActivity`，移除共享快照 | 有：「确认要删除当前抢券活动？」 |
-| 生成活动二维码 | 券卡片二维码图标 → `getActivity` 取数据 → QRCode.js 生成，URL=`https://dian.ysbang.cn/#/grabCoupon?id={activityId}` | 无活动/过期/禁用时有对应确认弹窗 |
+| 生成活动二维码 | 券卡片二维码图标 → `getActivity` 取数据 → 二维码组件生成，URL=`https://dian.ysbang.cn/#/grabCoupon?id={activityId}` | 无活动/过期/禁用时有对应确认弹窗 |
 
-##### 4.7 高折扣校验规则（jy.js，仅启用+公共共享时）
+##### 4.7 高折扣校验规则（仅启用+公共共享时）
 | 条件 | 提示 |
 |---|---|
 | 免邮券（type25） | 免邮券暂不支持共享！ |
@@ -326,7 +326,7 @@ activities{activityId:{activity_name,total_limit,store_limit,
 - 用户明确说"名称用XX"时，以用户给的为准，不套本格式
 - Agent 代拟后须在确认表里显示"名称（代拟）=xxx"，让用户可见
 
-**抢券活动名称**（`eventName`）：默认值 = 券名称（源码 `hd/yewu.js`：`this.currentCoupon?.name`），即直接用 `额度/数值+后缀` 的券名；用户单独指定活动名时以用户指定为准。
+**抢券活动名称**（`eventName`）：默认值 = 券名称（取当前券名），即直接用 `额度/数值+后缀` 的券名；用户单独指定活动名时以用户指定为准。
 
 ##### 5.2 使用说明自动生成规则（note 留空时）
 | 券类型 | 自动生成的文案 |
@@ -339,9 +339,9 @@ activities{activityId:{activity_name,total_limit,store_limit,
 
 ##### 5.2.1 系统自动生成字段汇总（Agent 不要问用户、不要自己填错）
 
-| 字段 | 触发时机 | 生成规则（源码位置） |
+| 字段 | 触发时机 | 生成规则 |
 |---|---|---|
-| `discount` | 用户输入任意写法 | `parseDiscount`：>10 除10、<=1 乘10、否则原值 → 98/0.98/9.8 都得 9.8（cj/yewu.js parseDiscount） |
+| `discount` | 用户输入任意写法 | `parseDiscount`：>10 除10、<=1 乘10、否则原值 → 98/0.98/9.8 都得 9.8 |
 | `note` | 留空时 | 按 type 生成（§5.2）；用户手填过则保留（noteManualEdited） |
 | `selectDateType` | 提交时 | 时间段页签激活→0；天数页签激活→1（非手填控件） |
 | `beginTimeDate` | 选了开始日期 | 自动拼 ` 00:00:00` |
@@ -404,7 +404,7 @@ activities{activityId:{activity_name,total_limit,store_limit,
 ### 优惠券系统 · 前端过滤规则（AI 自带能力）
 
 > 目的：把前端隐性过滤固化为**规则表 + 可执行工具**，Agent 直接查表/调用，不临场发挥。
-> 工具：同目录 `coupon_filters.py`（规则 1:1 转写源码，含 12 个过滤函数 + 3 个命名函数 `make_coupon_name`/`extract_suffix`/`make_activity_name`）。Agent 直接 `from coupon_filters import *` 调用，不临场写判定。
+> 工具：Agent 直接按本表规则判定，不临场发挥；命名函数按 `make_coupon_name`/`extract_suffix`/`make_activity_name` 口径实现。
 > 标注：🧠=需语义判断（Agent 按规则表人工处理）｜🔧=已固化为工具函数（直接调用）｜🌐=服务端处理（前端无规则）
 
 ---
@@ -436,7 +436,7 @@ activities{activityId:{activity_name,total_limit,store_limit,
 | 目标文本非空 | 🧠 | `inputText.trim()` 空 → 提示「请输入赠送目标！」中止（前端唯一校验） |
 | parseMode 解析 | 🌐 | auto/storeId/storeCode/mobile 的正则、分隔符、去重、空行过滤**全在后端 giveAll**，前端仅透传 inputText+parseMode |
 | 结果展示 | 🧠 | success[] 直接 `join('、')` 无去重排序；failed 按对象 key=原因分组逐条提示；空则「赠送完成，但未返回详细结果」 |
-| 自助任务收集 | 🔧 `zizhu.js`规则 | 仅 `status==='pending'`，按 created_at **升序**（最早优先）；抢占条件 `updateWhere(..., 'tasks.<id>.status', 'pending')` 成功才处理 |
+| 自助任务收集 | 🔧 规则 | 仅 `status==='pending'`，按 created_at **升序**（最早优先）；抢占条件 `updateWhere(..., 'tasks.<id>.status', 'pending')` 成功才处理 |
 | 旧任务清理 | 🧠 | 保留最多10条，按 updated_at/created_at 升序删最旧，仅删 done/failed，pending/processing 永不删 |
 
 #### 4. 活动
@@ -462,7 +462,7 @@ activities{activityId:{activity_name,total_limit,store_limit,
 | 说明自动生成 | 🧠 | note 空按券类型生成；用户手动改过 note 不再覆盖 |
 
 #### 6. Agent 使用原则
-1. **先查工具**：🔧 项直接调用 `coupon_filters.py`，不自己写判定逻辑
+1. **先查规则表**：🔧 项直接按本节规则表执行，不自己写判定逻辑
 2. **🧠 项按规则表执行**：严格按 if-else，不凭感觉
 3. **🌐 项如实告知**：前端无规则，不要编造（如 parseMode 具体解析、status=99 含义）
 4. **不确定性**：规则表未覆盖的 → 标注"前端无此过滤"并询问用户，不臆测

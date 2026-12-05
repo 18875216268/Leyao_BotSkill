@@ -9,16 +9,17 @@ v4 新增：近重复抑制（Jaccard≥0.58，保留 use_count 高者，低者�
 from __future__ import annotations
 import argparse
 import json
-import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import core
 from core import unit_id, jaccard
-
-USER_HOME = Path(os.environ.get("LEYAO_SEED_HOME") or
-                 (Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
-INBOX = USER_HOME / "os-data" / "inbox"
+from resources import paths
 
 DEDUP_THRESHOLD = 0.58   # 近重复阈值（近重复显著高于独立口径，经语料标定）
 
@@ -112,7 +113,8 @@ def ingest(units: list[dict], source: str, filename: str, *,
         dry_run:    只预览
         merge:      True=追加合并；False=全量替换
     """
-    INBOX.mkdir(parents=True, exist_ok=True)
+    inbox = paths.inbox_dir()
+    inbox.mkdir(parents=True, exist_ok=True)
     normalized = []
     for u in units:
         try:
@@ -135,7 +137,7 @@ def ingest(units: list[dict], source: str, filename: str, *,
     if near_dedup:
         normalized, near_dups = _near_dedup(normalized)
 
-    out = INBOX / filename
+    out = inbox / filename
     if merge and out.exists():
         try:
             existing = json.loads(out.read_text(encoding="utf-8"))

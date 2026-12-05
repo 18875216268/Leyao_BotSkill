@@ -290,11 +290,10 @@ else:
 - 价格/利率：`rationalP4/rationalP4IsValid/rationalP4IsValidStr/p4MarginalProfit28/p4MarginalProfit7/cnUnitPrice30/cnUnitPrice7/p4MinStockPurchasePrice/p4MaxStockPurchasePrice/gwPriceMin/gwPriceSecMin/gwPriceMax/gwPriceSecMax/gwPriceAvg`
 - 其它动态字段：`note/introducer/introducerId/contactor/operator/bpManager/cooperator fields/auditId/showCancelBtn/ysbFlagArr`
 
-完整原始 key 清单见 `任务区/pms商品数据/_raw/actions/query_response_fields.json`。
 
 ### 5.3 字段配置分组
 
-`getPersonDrugInfoFields` 14 组：`goodsInfo/flagInfo/stockStoreDays/requiredInfo/supplierInfo/enquiryInfo/personEnquiry/lastOrderInfo/suggestedData/saleData30/saleData7/activityData/stockPrice/productSatisfaction`。181/182 项字段目录见同任务目录 `full_field_catalog_extracted.json`；模板字段与响应原始 key 是两套体系，不可混用。
+`getPersonDrugInfoFields` 14 组：`goodsInfo/flagInfo/stockStoreDays/requiredInfo/supplierInfo/enquiryInfo/personEnquiry/lastOrderInfo/suggestedData/saleData30/saleData7/activityData/stockPrice/productSatisfaction`。模板字段与响应原始 key 是两套体系，不可混用。
 
 
 ## 6. 问题处理

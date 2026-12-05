@@ -145,7 +145,7 @@
 
 ### 校验逻辑（一口价）
 
-> 来源：`results/source/deep_rules.md`（`CommonGoodOnShelf-de6fd71e.js` 逐字提取，带字节偏移）。
+> 依据：前端组件的校验逻辑。
 > 特价(4) 共用本组件（`SpecialPriceOnShelf` 仅设 `wholesaleType=SPECIAL_PRICE` 后渲染本组件）。
 
 **前端必填规则**（`name` + `rules`，未列=未列出必填）：
@@ -264,7 +264,7 @@
 
 ### 校验逻辑（批购包邮）
 
-> 来源：`results/source/deep_rules.md`（`EditFS-bd8b9156.js` 逐字提取）。
+> 依据：前端组件的校验逻辑。
 
 **前端必填规则**：
 
@@ -399,7 +399,7 @@
 
 ### 校验逻辑（特价）
 
-> 特价(4) 完全继承一口价的 `CommonGoodOnShelf` 规则（`SpecialPriceOnShelf-5402c9f6.js` 仅设 `wholesaleType=SPECIAL_PRICE` 后渲染该组件）。
+> 特价(4) 完全继承一口价的 `CommonGoodOnShelf` 规则（`SpecialPriceOnShelf` 仅设 `wholesaleType=SPECIAL_PRICE` 后渲染该组件）。
 > 详见「一口价」章节的校验逻辑，**字段必填、控件可改条件、三种模式差异、费率锁全部相同**。
 > 差异仅：提交时 `wholesaleType=4`（一口价为 1），接口同为 `POST /scm-goods/wholesaleDrug/addWholesale`。
 
@@ -520,7 +520,7 @@
 
 > **复制相关全 ❌**：复制对话框 DialogCopy 只有 1/4/8/10 四个选项，没有拼团(7)；用一口价 payload 改 wholesaleType=7 提交报 40042，无法创建。
 
-> 来源：`results/source/deep_rules.md`（`GroupEdit-32d266a0.js` 逐字提取）。
+> 依据：前端组件的校验逻辑。
 
 **前端必填规则**：
 

@@ -35,6 +35,21 @@ def validate(data: dict | None = None) -> list:
     return problems
 
 
+def endpoint(data: dict | None = None) -> str:
+    """池地址唯一源：registry.json 中 ops-pool 资产的 endpoint。
+
+    hub 与 sync_pool 都调这里；禁止再在代码里硬编码 URL。
+    """
+    data = data or load()
+    a = next((x for x in data["assets"] if x.get("id") == "ops-pool"), None)
+    if not a:
+        raise RuntimeError("registry.json 无 ops-pool 资产")
+    ep = str(a.get("endpoint") or "")
+    if not ep:
+        raise RuntimeError("registry.json 的 ops-pool 缺 endpoint")
+    return ep
+
+
 def by_need(need_type: str, data: dict | None = None) -> list:
     """按优先级返回可服务该 need_type 的资产。"""
     data = data or load()

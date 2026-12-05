@@ -1,6 +1,6 @@
 # 沉淀判据 · 纠错归档规范
 
-> 从 MemOS evaluator.ts + feedback.py 提炼的原生规范（不依赖 MemOS 源码）。
+> 蒸馏与纠错判据；不依赖任何外部运行时。
 > 回答两个问题：什么值得沉淀？用户纠错怎么处理？
 
 ## 一、什么值得沉淀（三条硬标准，必须全满足）
@@ -42,7 +42,7 @@
 4. 检索过滤：BM25 召回时跳过 archived 单元
 ```
 
-**为什么归档不删除**：保留历史可追溯（知道口径何时变更、为什么），避免误删后无法恢复。这与 MemOS feedback.py 的 `archived` 状态同构。
+**为什么归档不删除**：保留历史可追溯（知道口径何时变更、为什么），避免误删后无法恢复。
 
 ## 三、当前实现状态（诚实披露）
 
@@ -63,5 +63,5 @@ feedback "<原问句>" --verdict reject --note "<正确口径>"
   → 重复 distill：processed=0（幂等）
 ```
 
-**产物**：用户区 `os-data/inbox/distilled_units.json`（新单元）+ `distilled_archive.json`（归档记录，可追溯）。
+**产物**：用户区 `data/inbox/distilled_units.json`（新单元）+ `data/inbox/archive.json`（单一归档记录，与 `session.correct` 共用，可追溯）。
 两者都不改原始 inbox 文件——随时可删回滚。

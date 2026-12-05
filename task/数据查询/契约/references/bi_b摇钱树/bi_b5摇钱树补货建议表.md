@@ -349,7 +349,7 @@
 轮询 `GET /api/task/{taskId}` → FINISHED → `result.exportPath`(zip)。
 
 
-本看板实测导出请求抓到 11 卡（evidence/export_body_all_boards.json）。
+本看板可导出 11 张卡片。
 
 
 #### 补货表整体

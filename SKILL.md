@@ -1,128 +1,111 @@
 ---
 name: leyao-botskill
-description: 乐药业务智能技能：数据分析、销售复盘、系统自动化操作与业务知识问答。以原生 BM25 检索引擎 + 统一可描述单元为开放进化底座，零依赖、零 Docker、零模型，按需召回后执行真实业务系统取数。适用于"查数据/做复盘/看口径/走操作链/问制度"等场景。
-version: 2.4.6
+description: 乐药业务智能技能——数据分析、销售复盘、口径查询、SCM/PMS/BI/云智库系统操作与业务知识问答。凡涉及出库金额、成本优势率、客户欠款、促销毛利、拼团提报、批购包邮、商品上下架、摇钱树等乐药业务问题，一律先用本技能 recall 问 OS 拿语义与执行器指针，再调真实业务系统取数，不要直接翻目录猜口径。原生 BM25 语义召回 + 统一可描述单元进化底座，零依赖、零 Docker、零模型。
+version: 2.8.0
 ---
 
-# 最高准则（每次任务必读 · 不得绕过）
+# 乐药业务智能技能
 
-1. **问 OS，不翻目录**：需要口径/工具/链路/知识时，先 `python -S evolution/runtime/memos_client.py recall "<任务>"`（v4 统一引擎：权重排序 + 可执行指令 + 未命中给 evidence），不直接读 `task/` 找答案。`query` 是兼容别名，两者输出同构。
+> 入口文档，只讲"任务来了怎么走"。具体命令、数据边界、更新、凭证按文末路由按需读取。
+> 所有命令均在技能包根目录执行。
 
-> **性能约定（v4.1）**：所有 python 命令统一用 `python -S`（跳过 site 初始化，降低启动开销）。L3 引擎零外部 pip 依赖，`-S` 安全；若某环境因 `.pth`/`sitecustomize` 注入导致模块找不到，去掉 `-S` 重试即可（等价回退，不改代码）。Windows 下 shebang 不生效，必须在调用处写 `-S`。L2 执行器所需第三方依赖及安装见 `version/MAINTENANCE.md` §3。
-2. **OS 给语义，L2 做执行**：OS 返回 procedure + 执行器路径；真正取数走 `task/数据查询/契约/scripts/` 的执行器。
-3. **数据不进包**：用户数据、凭证、OS 库全在用户区 `LEYAO_SEED_HOME/`，技能更新只换代码。
-4. **口径要核验**：命中规则/红线/权威口径，用命中单元里的 `pool_id` 回池读全文（`evolution/loader/scripts/hub.py read --pool-id <id>`）；pool 来源单元才带 pool_id，无则跳过。
+## 工作方式（为什么这样走）
 
----
+语义与执行分离：OS 只给"是什么、去哪做"，不给完整口径全文；本体（代码、字段表、原文）留在任务层。这样召回库可持续进化，执行器与业务系统的变更不污染语义。
 
-## 层级总览（四层）
+1. **先问 OS，不翻目录**：口径/工具/链路先 `recall`；未命中按 `evidence` 换问法或如实说明没找到，不编造。
+2. **问口径与取数分开**：`recall` 给语义摘要 + 执行器路径 + `pool_id`；真取数走 `execute`；规则全文用 `hub read --pool-id` 回池核验。
+3. **数据不进包**：用户数据在用户区三层分区，技能更新只换代码；路径权威在 `resources/paths.py`。
+4. **写入需确认**：提报、下架、改配置等写操作必须取得明确授权，见 §5。
+
+## 路由表（任务类型 → 去哪读）
+
+| 任务 | 直接读 |
+|---|---|
+| 问口径 / 找工具 / 走链路 | 本文 §3 调用链 + `references/commands.md` |
+| 真实取数 / 执行操作 | 本文 §4 模块全景 + `references/commands.md` |
+| 具体命令怎么敲 | `references/commands.md` |
+| 数据放哪、用户区怎么覆盖 | `references/data-boundary.md` |
+| 升级与定时配置 | `references/update-guide.md` |
+| 凭证从哪来、怎么复用 | 本文 §5.5 + `references/credentials.md` |
+| 召回机制怎么理解 | `references/os-model.md` |
+
+## 五层导航
 
 | 层 | 路径 | 职责 |
 |---|---|---|
-| L1 入口 | `SKILL.md` | 最高准则 + 调度（问 OS → 执行 → 回写）|
-| L2 任务处理 | `task/` | 干活资产的物理本体：数据查询（契约/查询引擎/数据区）+ 扩展资源 |
-| L3 自我进化 | `evolution/` | 原生内核（纯 Python 标准库）：统一单元注册 + BM25 召回 + 沉淀判据 |
-| L4 版本维护 | `version/` | 版本声明 + 维护手册（结构/层级/依赖/更新+GitHub 钉 IP）+ 禁止绕过 |
+| L1 入口 | `SKILL.md` + `references/` + `manifest.json` | 路由与调度，按需披露 |
+| L2 任务处理 | `task/` | 干活资产的物理本体：契约 / 执行器 / 查询引擎 / 方法论 |
+| L3 自我进化 | `evolution/` | 注册 → 召回 → 使用 → 反馈 → 蒸馏 → 归档 → 退役 |
+| L4 资源协调 | `resources/` | 用户区路径权威 + 一次性迁移；中立，不参与数据流 |
+| L5 版本维护 | `version/` | 版本事实 + 维护手册 + 构建原则 |
 
-六层认知已收敛为四层：原"任务处理"并入 OS procedure，原"数据查询+扩展资源"合并为 L2。
-
----
-
-## 标准调用链
+## §3 标准调用链
 
 ```
-接到任务
-  → 每天首次：python -S evolution/register/sync_pool.py（两池知识同步）
-  → runtime recall：问 OS 要语义（统一可描述单元，唯一引擎）
-  → OS 返回 procedure + 执行器路径（未命中返回 evidence，据此换问法或如实说没找到）
-  → 调 L2 执行器取数（执行器内部走查询引擎 → 数据区精确查表）
-  → 规则类口径：loader read --pool-id 回池核验
-  → 采纳时：session credit <unit_id> adopted（use_count 累积，越用越准）
-  → 纠错时：feedback reject + note → distill（新单元 + 旧口径归档）
-  → 交付后：runtime feedback 回写（feedback.jsonl，按 DISTILL_RULES.md 判据沉淀）
-  → 改动后：runtime eval 一条命令回归（强断言，退出码非 0 即阻断）
+接到任务（首次/资产变更后）
+  → verify_integrity → register_task
+  → 首次/资产变更后：建索引.py 全量重建 + 初始化.py --import --dump
+  → 每天首次：sync_pool（两池同步，需外网，失败不阻断）
+  → recall：问 OS 要语义（未命中返回 evidence，据此换问法或如实说没找到）
+  → execute：--list-actions 看 action → --action data --dry-run 预览 → 真实取数
+  → 规则类口径：hub read --pool-id 回池核验（必须检查 items 非空）
+  → 采纳时：session credit <unit_id> adopted；纠错时：feedback reject + note → distill
+  → 改动后：eval 一条命令回归（退出码非 0 即阻断）
 ```
 
----
+完整命令行见 `references/commands.md`。
 
-## OS 开放进化底座
+### §3.1 高频歧义裁决
 
-不预设分类——任何能被语言描述的东西都是一个统一单元：
+命中下列词时先按板块裁决，不唯一就问用户一句，不要猜：
 
-```
-{ description · trigger · payload · tags[] · others{} }
-```
-
-用户行为、偏好、知识、工具、链路、口径、教训……都进同一个容器；类型是 tags 涌现的，不硬编码。OS 对一切单元走同一套生命周期：注册 → 召回 → 使用 → 反馈 → 进化 → 退役。
-
-**唯一边界**：语义进 OS，本体留原地（执行器 py 代码、字段精确表、原文文档不搬进 OS）。
-
----
-
-## 关键命令
-
-```bash
-# 资产完整性
-python -S evolution/register/verify_integrity.py
-
-# 注册 L2 语义到 OS（首次/资产变更后）
-python -S evolution/register/register_task.py
-
-# 两池知识同步（每天首次）
-python -S evolution/register/sync_pool.py --dry-run   # 先预览
-python -S evolution/register/sync_pool.py             # 落 inbox
-
-# 问 OS（v4 统一引擎：权重排序 + 可执行指令 + 未命中 evidence）
-python -S evolution/runtime/memos_client.py recall "本月出库金额口径"
-python -S evolution/runtime/memos_client.py recall "某生僻词"   # 未命中自动带 evidence
-
-# 一条命令回归（改动后必跑，退出码非 0 即失败）
-python -S evolution/runtime/eval.py
-
-# 会话池：捕获一切可描述内容（知识/经验/习惯/思维，不限形式）
-python -S evolution/runtime/memos_client.py session note "描述" --kind 自由标签
-python -S evolution/runtime/memos_client.py session chain "任务类型" <执行器路径> <action>
-python -S evolution/runtime/memos_client.py session prefer "用户偏好"
-python -S evolution/runtime/memos_client.py session credit <unit_id> adopted
-python -S evolution/runtime/memos_client.py session stats
-
-# 调执行器
-python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/bi_a运营线/bi_a2Ultra_出库统计执行器.py" --list-actions
-
-# 回池核验
-python -S evolution/loader/scripts/hub.py read --pool-id <id>
-
-# 回写反馈（adopt 记采纳 / reject+note 触发纠错蒸馏）
-python -S evolution/runtime/memos_client.py feedback "成本优势率怎么算" --verdict reject --note "应按不含税口径"
-
-# 蒸馏纠错 → 新单元 + 归档旧口径（每天首次或纠错后）
-python -S evolution/runtime/memos_client.py distill --dry-run   # 预览
-python -S evolution/runtime/memos_client.py distill             # 落盘
-```
-
-基于 Python 标准库运行。
-
----
-
-## 数据边界
-
-| 类别 | 位置 | 更新行为 |
+| 歧义词 | 候选 | 裁决依据 |
 |---|---|---|
-| 内置（代码+文档）| 技能包 `task/` `evolution/` | 技能更新可覆盖 |
-| 外置（数据）| `LEYAO_SEED_HOME/os-data/`（L3 记忆/反馈）、`query/`（L2 索引/DB） | 永不覆盖 |
-| 凭证 | `%LOCALAPPDATA%\<系统>\`（各登录器自管，不并入统一 HOME） | 永不覆盖 |
-| 生成（记忆单元）| `LEYAO_SEED_HOME/os-data/inbox/*.json` | 持续进化，技能更新不覆盖 |
+| 出库统计 | BI Ultra / PMS PRO | 用户说的系统；没说则看口径关键词 |
+| 促销 | PMS 促销费用 / 促销活动 / 商品活动 | 问的是费用、活动本身还是商品维度 |
+| 商品 | SCM 自营 / 摇钱树 / PMS 商品管理 | 账号类型 + 要查询的字段面 |
+| 客户 | SCM 客户列表 / 供货对象 / 黑名单 / 控销组 | 动作对象与业务场景 |
 
-用户区默认 `%LOCALAPPDATA%\leyao-seed\`，可用 `LEYAO_SEED_HOME` 覆盖。唯一根下按层分区：`os-data/` 存 L3 记忆单元与反馈，`query/` 存 L2 字段索引与查询 DB。查询引擎为 BM25 + 字段兜底。更多见 `version/MAINTENANCE.md`。
+## §4 模块全景
 
----
+路由命中错误时用 `task/数据查询/查询引擎/路由.py "你的问题" --top 5` 看候选，仍对不上按此表手工定位：
 
-## 更新引导
+| 组 | 板块 |
+|---|---|
+| 集团与运营 | `as_集团包`、`bi_a运营线`、`bi_b摇钱树`、`ly_b云智库` |
+| PMS 业务 | `pms_cTMS`、`pms_d销售管理`、`pms_e商品管理`、`pms_f批次管理` |
+| SCM 业务 | `scm_a商品`、`scm_b订单`、`scm_c客户`、`scm_d数据`、`scm_f我的摇钱树`、`scm_g优惠券`、`scm_h活动提报` |
+| 通用 | `通用`（问题处理 / 公共参数） |
 
-版本维护层的更新触发与设置引导见 `version/MAINTENANCE.md` §4.3：默认按需更新（用户需要时才升级），可选由平台调度器每周定时检查并升级。运行时不自动拉取 / 更新 / 部署；用户区数据不随更新覆盖。
+板块原文在 `task/数据查询/契约/references/<板块>/`，执行器在 `task/数据查询/契约/scripts/<板块>/`。
 
----
+## §5 写操作授权
 
-## 凭证
+提报、下架、改配置等写操作必须显式 `--confirm-write "<理由>"`，否则拒绝执行；先展示参数与影响、取得用户同意再动手。dry-run 放行但不实际写入。写操作不做自动重登重试，避免半途重登造成重复提交。写动作由执行器的 `WRITE_ACTIONS` 声明，eval 守门校验。
 
-取数系统的凭证由各登录器自管（`task/数据查询/契约/auth/`），落 `%LOCALAPPDATA%\<系统>\`。Agent 不索要 token、不代扫码。云智库凭证与 L2 执行器共用。
+### §5.5 凭证复用
+
+凭证由各登录器自管，落平台凭证目录，不进技能包、不进统一 HOME；Agent 不索要 token、不代扫码。执行器经登录器取用，不自建登录。云智库凭证与执行器共用。
+
+## §标识符类型对照
+
+字段名以契约文档原文为准，不从命名推断；ID 与字段名的对应查数据区字段库，中文名反查用 `task/数据查询/查询引擎/反查字段中文名.py`，字段索引由 `task/数据查询/查询引擎/初始化.py` 生成。
+
+| 对象 | 权威来源 |
+|---|---|
+| 接口字段名 / 参数名 | `task/数据查询/契约/references/<板块>/` 原文 |
+| 字段索引与 ID 映射 | 用户区 `data/index/`（由 `初始化.py` 生成） |
+| 字段中文名 | `task/数据查询/查询引擎/反查字段中文名.py` |
+
+## 按需参考（何时读哪份）
+
+| 文档 | 何时读 |
+|---|---|
+| `references/commands.md` | 要敲具体命令、看参数格式时 |
+| `references/data-boundary.md` | 涉及数据存放、用户区、HOME 覆盖时 |
+| `references/update-guide.md` | 用户问"怎么保持最新"、配置定时升级时 |
+| `references/credentials.md` | 涉及登录、取数权限、凭证问题时 |
+| `references/os-model.md` | 要理解召回原理、统一单元、生命周期时 |
+
+运行时基于 Python 标准库；L2 执行器的第三方依赖与安装见 `version/MAINTENANCE.md` §3。

@@ -108,7 +108,9 @@ def check_dependencies(fix: bool, deep: bool = False) -> dict:
     if fix and missing_required:
         installs = install([pip_name(n) for n in missing_required])
     return {
-        "ok": not missing_required and tk_ok,
+        # 硬失败只覆盖必需依赖；tkinter（桌面扫码窗）与 OPTIONAL 均为可选能力，
+        # 缺失时明确提示即可，不阻断 agent 的取数流程（可用手动/链接方式登录）。
+        "ok": not missing_required,
         "required": req,
         "optional": opt,
         "tkinter": {"ok": tk_ok, "usage": "桌面扫码窗"},
@@ -203,7 +205,7 @@ def main() -> int:
         mark = "OK" if item["ok"] else ("缺失" if item in deps["required"] else "缺失(可选)")
         print(f"  依赖 {item['module']:<14}: {mark}  ({item['usage']})")
     if not deps["tkinter"]["ok"]:
-        print("  依赖 tkinter     : 缺失  (桌面扫码窗)")
+        print("  依赖 tkinter     : 缺失(可选·桌面扫码窗不可用，可用手动/链接方式登录)")
     print(f"  共享核心    : {'OK' if report['core']['ok'] else 'FAIL'}  {report['core']['detail']}")
     for item in report["credentials"]["items"]:
         print(f"  凭证 {item['system']:<10}: {'已落盘' if item['exists'] else '未落盘(执行时会自动登录)'}  {item['store']}")

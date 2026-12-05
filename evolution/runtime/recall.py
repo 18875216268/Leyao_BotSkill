@@ -10,20 +10,18 @@
 from __future__ import annotations
 import hashlib
 import json
-import os
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import core
 from core import tokenize, unit_id, build_df, bm25_score
-
-USER_HOME = Path(os.environ.get("LEYAO_SEED_HOME") or
-                 (Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
-INBOX = USER_HOME / "os-data" / "inbox"
-CACHE = USER_HOME / "os-data" / "cache"
-CACHE.mkdir(parents=True, exist_ok=True)
-INDEX_CACHE = CACHE / "index.json"
+from resources import paths
 
 SOURCE_WEIGHT = {"session": 1.3, "feedback": 1.3, "harvested": 1.2,
                  "pool": 1.1, "builtin": 1.0}
@@ -50,17 +48,15 @@ def is_duplicate(unit: dict) -> bool:
 
 
 def _archived_ids() -> set[str]:
-    """统一读两个归档文件（修复 v3 分叉 bug）。"""
-    ids: set[str] = set()
-    for name in ("distilled_archive.json", "archive.json"):
-        p = INBOX / name
-        if p.exists():
-            try:
-                ids |= {a["id"] for a in json.loads(p.read_text(encoding="utf-8"))
-                        if isinstance(a, dict) and a.get("id")}
-            except Exception:
-                pass
-    return ids
+    """统一读单一归档文件 archive.json（correct/distill 两个合法写者）。"""
+    p = paths.inbox_dir() / "archive.json"
+    if not p.exists():
+        return set()
+    try:
+        return {a["id"] for a in json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(a, dict) and a.get("id")}
+    except Exception:
+        return set()
 
 
 def load_units(*, include_duplicates: bool = False) -> list[dict]:
@@ -68,9 +64,10 @@ def load_units(*, include_duplicates: bool = False) -> list[dict]:
     archived = _archived_ids()
     units: list[dict] = []
     seen: set[str] = set()
-    if not INBOX.exists():
+    inbox = paths.inbox_dir()
+    if not inbox.exists():
         return units
-    for f in sorted(INBOX.glob("*.json")):
+    for f in sorted(inbox.glob("*.json")):
         if "archive" in f.name or f.name == "feedback.jsonl":
             continue
         try:
@@ -116,8 +113,9 @@ def _assets_version() -> str:
     归档文件必须纳入：correct/distill 改归档后，被归档单元要立刻退出召回。
     """
     h = hashlib.sha1()
-    if INBOX.exists():
-        for f in sorted(INBOX.glob("*.json")):
+    inbox = paths.inbox_dir()
+    if inbox.exists():
+        for f in sorted(inbox.glob("*.json")):
             try:
                 st = f.stat()
                 h.update(f"{f.name}|{st.st_size}|{st.st_mtime_ns};".encode())
@@ -134,8 +132,9 @@ def _load_index() -> dict:
     version 校验覆盖全部 inbox json（含归档），资产变更即失效。
     """
     version = _assets_version()
+    index_cache = paths.cache_dir() / "index.json"
     try:
-        c = json.loads(INDEX_CACHE.read_text(encoding="utf-8"))
+        c = json.loads(index_cache.read_text(encoding="utf-8"))
         if (c.get("version") == version and "units" in c and "docs" in c
                 and len(c["units"]) == len(c["docs"])):
             return {"units": c["units"], "docs": c["docs"],
@@ -146,7 +145,8 @@ def _load_index() -> dict:
     docs = [tokenize(_text_of(u)) for u in units]
     df, avgdl = build_df(docs)
     try:
-        INDEX_CACHE.write_text(json.dumps({
+        index_cache.parent.mkdir(parents=True, exist_ok=True)   # 写入时才建，import 无副作用
+        index_cache.write_text(json.dumps({
             "version": version, "units": units, "docs": docs,
             "df": df, "avgdl": avgdl,
             "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -186,10 +186,15 @@ def _harvest(query: str, top_k: int) -> list[dict]:
         if c["board"] in seen:
             continue
         seen.add(c["board"])
-        out.append({"score": 0.0, "source": "harvested",
-                    "answer": c["description"], "execute": None,
-                    "unit_id": "", "use_count": 0, "kind": "harvested",
-                    "evidence": None})
+        # harvest 是契约原文碎片，未走 ingest 打分链：score 不可与 BM25 分值直接比较。
+        # unit_id 按 ingest.normalize 的 description+trigger 规则预计算，保证非空且与落盘一致。
+        hid = unit_id({"description": c["description"],
+                       "trigger": [c["description"][:60]]})
+        out.append({"score": None, "score_semantic": "raw_bm25_not_comparable",
+                    "source": "harvested", "hit_type": "harvested_fragment",
+                    "answer": c["description"], "payload": c["description"][:400],
+                    "execute": None, "unit_id": hid, "pool_id": None,
+                    "use_count": 0, "kind": "harvested", "evidence": None})
         if len(out) >= top_k:
             break
     try:
@@ -282,6 +287,7 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
             "score": round(s, 3),
             "source": hit_src,
             "answer": (u.get("description") or "")[:400],
+            "payload": str(u.get("payload") or "")[:400],
             "execute": {
                 "path": o.get("executor_path") or o.get("path"),
                 "action": o.get("action"),

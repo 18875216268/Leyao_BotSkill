@@ -8,16 +8,16 @@
 from __future__ import annotations
 import argparse
 import json
-import os
 import re
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TASK = HERE.parent.parent / "task"
-USER_HOME = Path(os.environ.get("LEYAO_SEED_HOME") or
-                 (Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
-QUEUE = USER_HOME / "os-data" / "inbox"
-QUEUE.mkdir(parents=True, exist_ok=True)
+ROOT = HERE.parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+TASK = ROOT / "task"
+from resources import paths  # noqa: E402
 
 
 def parse_frontmatter(text: str) -> tuple[str, str]:
@@ -40,7 +40,7 @@ def make_unit(name: str, desc: str, proc: str, path: str, tags: list) -> dict:
 
 
 def collect_contracts() -> list:
-    """15 板块 main.md → textual 单元。"""
+    """板块 main.md → textual 单元（自动扫描，新增板块无需改代码）。"""
     units = []
     for f in sorted((TASK / "数据查询" / "契约" / "references").glob("*/main.md")):
         board = f.parent.name
@@ -50,7 +50,7 @@ def collect_contracts() -> list:
 
 
 def collect_executors() -> list:
-    """46 执行器 → skill_mem 单元（scripts 存路径，不存代码）。"""
+    """执行器 → skill_mem 单元（自动扫描；scripts 存路径，不存代码）。"""
     units = []
     for f in sorted((TASK / "数据查询" / "契约" / "scripts").rglob("*执行器.py")):
         doc = re.search(r'DOC\s*=\s*["\']([^"\']+)', f.read_text(encoding="utf-8", errors="replace"))
@@ -143,6 +143,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="L2 语义注册到 OS")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    paths.ensure_userarea()
     groups = {
         "contracts": collect_contracts(),
         "executors": collect_executors(),
@@ -161,7 +162,7 @@ def main() -> int:
                       "counts": {k: len(v) for k, v in groups.items()},
                       "ingest": {k: {"written": v["written"], "source": v["source"]}
                                  for k, v in ingest_stats.items()},
-                      "queue": str(QUEUE)}, ensure_ascii=False, indent=1))
+                      "queue": str(paths.inbox_dir())}, ensure_ascii=False, indent=1))
     return 0
 
 

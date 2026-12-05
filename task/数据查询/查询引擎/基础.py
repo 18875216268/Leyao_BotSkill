@@ -14,11 +14,14 @@
 """
 import hashlib
 import json
-import os
 import sys
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from resources import paths  # noqa: E402
 
 # ============ 一、路径 ============
 
@@ -28,30 +31,11 @@ def skill_root() -> Path:
 
 
 def runtime_dir() -> Path:
-    """唯一用户数据目录（与 L3 记忆层同源，只分区不另起根）：
-    Windows  %LEYAO_SEED_HOME%\\query  或  %LOCALAPPDATA%\\leyao-seed\\query
-    macOS    $LEYAO_SEED_HOME/query  或  ~/Library/Application Support/leyao-seed/query
-    Linux    $LEYAO_SEED_HOME/query  或  $XDG_DATA_HOME/leyao-seed/query
+    """L2 索引目录。路径语义唯一权威在 resources/paths.py，本层只委托。
 
-    L3 记忆层用 os-data/ 子区，L2 查询层用 query/ 子区。
-    旧版 yaobangbang 目录已弃用；迁移见 数据区/README.md。
+    L2 以独立子进程运行，模块级常量在进程内固定；env 变更由新一轮进程生效。
     """
-    override = os.environ.get("LEYAO_SEED_HOME")
-    if override:
-        base = Path(override)
-    elif sys.platform == "win32":
-        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "leyao-seed"
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support" / "leyao-seed"
-    else:
-        base = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")) / "leyao-seed"
-    d = base / "query"
-    try:
-        d.mkdir(parents=True, exist_ok=True)
-    except Exception:
-        d = skill_root() / ".runtime"
-        d.mkdir(parents=True, exist_ok=True)
-    return d
+    return paths.index_dir()
 
 
 SKILL    = skill_root()

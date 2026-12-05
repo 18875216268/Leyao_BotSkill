@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""OS 原生运行时 CLI：recall / query / execute / feedback / distill / session。
+"""OS 原生运行时 CLI：recall / execute / feedback / distill / session。
 
 v4 架构决策：本文件只做 CLI 入口与 L2 执行器调用，**检索唯一实现在 recall.py**。
-- query 与 recall 两个命令并存（向后兼容），但都委托同一引擎，输出同构
+- 只保留 recall（query 兼容别名已移除），委托同一引擎
 - execute / feedback / distill / session 的业务逻辑保留在此（非检索职责）
 纯 Python 标准库，零依赖。
 """
@@ -11,23 +11,21 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-USER_HOME = Path(os.environ.get("LEYAO_SEED_HOME") or
-                 (Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "leyao-seed"))
-INBOX = USER_HOME / "os-data" / "inbox"
-
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+ROOT = HERE.parents[1]
+for _p in (HERE, str(ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, str(_p))
 import core                      # noqa: E402
 import recall                    # noqa: E402  唯一检索实现
 from core import unit_id         # noqa: E402
+from resources import paths      # noqa: E402
 
 
 # ---------- 检索（统一委托 recall）----------
@@ -51,10 +49,8 @@ def cmd_execute(args) -> int:
         print(json.dumps({"ok": False, "error": f"执行器不存在: {p}"}, ensure_ascii=False))
         return 1
     extra = [x for x in args.extra if x != "--"]
-    r = subprocess.run([sys.executable, str(p)] + extra,
-                       capture_output=True, text=True, timeout=args.timeout)
-    print(json.dumps({"ok": r.returncode == 0, "stdout": r.stdout[:4000],
-                      "stderr": r.stderr[:1000]}, ensure_ascii=False, indent=1))
+    # 直接透传执行器输出与退出码：不再截断重建 JSON（大执行器 --list-actions 会超 4000 字断裂）
+    r = subprocess.run([sys.executable, str(p)] + extra, timeout=args.timeout)
     return r.returncode
 
 
@@ -63,7 +59,7 @@ def cmd_execute(args) -> int:
 def cmd_feedback(args) -> int:
     fb = {"query": args.query, "verdict": args.verdict, "note": args.note or "",
           "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    out = INBOX / "feedback.jsonl"
+    out = paths.inbox_dir() / "feedback.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("a", encoding="utf-8") as f:
         f.write(json.dumps(fb, ensure_ascii=False) + "\n")
@@ -78,9 +74,11 @@ def cmd_feedback(args) -> int:
 def _load_all_units() -> tuple[list[dict], dict[str, Path]]:
     units: list[dict] = []
     origin: dict[str, Path] = {}
-    if INBOX.exists():
-        for f in sorted(INBOX.glob("*.json")):
-            if f.name.startswith("distilled_"):
+    inbox = paths.inbox_dir()
+    if inbox.exists():
+        for f in sorted(inbox.glob("*.json")):
+            # archive.json 是归档记录，不是可召回单元（correct/distill 两写者）
+            if f.name.startswith("distilled_") or "archive" in f.name:
                 continue
             try:
                 raw = json.loads(f.read_text(encoding="utf-8"))
@@ -115,6 +113,13 @@ def _find_targets(query: str, units: list[dict], k: int = 3) -> list[dict]:
     scored.sort(key=lambda x: -x[0])
     if not scored:
         return []
+    # 最低相关阈值：query 的实质 token（去停用词后）至少命中一个，
+    # 避免「成本优势率怎么算」把「运用优势与作用意义」当纠错目标归档。
+    q_sub = {t for t in qt if len(t) >= 2 and t not in ("怎么", "什么", "如何", "的", "了")}
+    if q_sub:
+        top1_text = set(texts[scored[0][1]])
+        if not (q_sub & top1_text):
+            return []
     top1 = live[scored[0][1]]
     base = set(core.tokenize(top1.get("description", "")))
     out = [top1]
@@ -130,9 +135,11 @@ def _find_targets(query: str, units: list[dict], k: int = 3) -> list[dict]:
 
 def cmd_distill(args) -> int:
     """reject+note → 新单元 + 归档（不改原始文件，追加合并保历史）。"""
-    fb_path = INBOX / "feedback.jsonl"
+    inbox = paths.inbox_dir()
+    fb_path = inbox / "feedback.jsonl"
     if not fb_path.exists():
-        print(json.dumps({"ok": True, "processed": 0, "msg": "无 feedback"}, ensure_ascii=False))
+        print(json.dumps({"ok": True, "processed": 0, "reason": "no_feedback",
+                          "msg": "无 feedback"}, ensure_ascii=False))
         return 0
     pending = []
     for line in fb_path.read_text(encoding="utf-8").splitlines():
@@ -144,7 +151,7 @@ def cmd_distill(args) -> int:
             pending.append(fb)
     units, origin = _load_all_units()
     archived_ids = recall._archived_ids()
-    done_path = INBOX / "distilled_units.json"
+    done_path = inbox / "distilled_units.json"
     done_sigs: set[str] = set()
     if done_path.exists():
         try:
@@ -156,12 +163,14 @@ def cmd_distill(args) -> int:
             pass
 
     new_units, archived = [], []
+    unmatched = 0
     for fb in pending:
         fb_sig = hashlib.sha1((fb["query"] + "|" + fb["note"]).encode("utf-8")).hexdigest()[:12]
         if fb_sig in done_sigs:
             continue
         targets = _find_targets(fb["query"], units)
         if not targets:
+            unmatched += 1
             continue
         if any(n.get("others", {}).get("supersedes") == unit_id(targets[0]) for n in new_units):
             continue
@@ -213,7 +222,7 @@ def cmd_distill(args) -> int:
                 merged.append(u)
             done_path.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
         if archived:
-            apath = INBOX / "distilled_archive.json"
+            apath = inbox / "archive.json"   # 与 session.correct() 共用单一归档文件
             existing_a = []
             if apath.exists():
                 try:
@@ -225,8 +234,11 @@ def cmd_distill(args) -> int:
                 existing_a + [a for a in archived if a["id"] not in known],
                 ensure_ascii=False, indent=1), encoding="utf-8")
 
+    reason = ("processed" if new_units else
+              "no_target_matched" if unmatched else
+              "no_feedback" if not pending else "already_processed")
     print(json.dumps({"ok": True, "processed": len(new_units), "archived": len(archived),
-                      "dry_run": args.dry_run,
+                      "reason": reason, "dry_run": args.dry_run,
                       "new_ids": [unit_id(u) for u in new_units],
                       "old_ids": [a["id"] for a in archived]}, ensure_ascii=False, indent=1))
     return 0
@@ -246,12 +258,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="OS 原生运行时客户端（v4 统一引擎）")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    for name, help_text in (("recall", "统一召回（推荐）"), ("query", "统一召回（兼容别名）")):
-        p = sub.add_parser(name, help=help_text)
-        p.add_argument("query")
-        p.add_argument("--top-k", type=int, default=5)
-        p.add_argument("--min-score", type=float, default=0.0)
-        p.set_defaults(fn=_do_recall)
+    p_r = sub.add_parser("recall", help="统一召回")
+    p_r.add_argument("query")
+    p_r.add_argument("--top-k", type=int, default=5)
+    p_r.add_argument("--min-score", type=float, default=0.0)
+    p_r.set_defaults(fn=_do_recall)
 
     p_e = sub.add_parser("execute", help="调 L2 执行器")
     p_e.add_argument("path")
@@ -274,6 +285,7 @@ def main() -> int:
     p_s.set_defaults(fn=lambda a: _delegate("session.py", a.args))
 
     a = ap.parse_args()
+    paths.ensure_userarea()
     return a.fn(a)
 
 

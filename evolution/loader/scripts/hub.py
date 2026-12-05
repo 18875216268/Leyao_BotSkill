@@ -21,12 +21,12 @@ import registry as reg
 from common import emit
 
 
-def _endpoint(asset: dict | None = None) -> str:
-    data = reg.load()
-    a = asset or next((x for x in data.get("assets", []) if x.get("id") == "ops-pool"), None)
-    if not a:
-        raise SystemExit("registry 无 ops-pool 资产")
-    return a.get("endpoint", "")
+def _endpoint() -> str:
+    """池地址唯一入口：委托 registry.endpoint()，本层不持有地址配置。"""
+    try:
+        return reg.endpoint()
+    except RuntimeError as e:
+        raise SystemExit(str(e))
 
 
 def cmd_sync(args) -> int:
@@ -57,7 +57,10 @@ def cmd_read(args) -> int:
     ids = [x.strip() for x in args.pool_id.split(",") if x.strip()]
     try:
         r = pool.fetch_by_ids(ep, ids)
-        emit({"ok": True, "requested": ids, "items": r.get("items", [])})
+        items = r.get("items", [])
+        # 空 items 明确标记 not_found，避免 agent 把"没查到"误判为已核验
+        emit({"ok": bool(items), "status": "ok" if items else "not_found",
+              "requested": ids, "items": items})
     except Exception as e:
         emit({"ok": False, "error": str(e)[:120], "requested": ids})
     return 0
