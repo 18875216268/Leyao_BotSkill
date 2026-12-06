@@ -34,7 +34,7 @@ import recall
 GOLDEN = [
     # semantic：口语长句含"上个月/怎么样"等噪声 bigram 会淹没核心词"毛利"——
     # 已知限制（v4 不做疑问词剥离/调参，避免过拟合），标 semantic 不做失败判定，
-    # 但严格模式（--strict-all）会暴露它。
+    # 但列出全部结果的模式（--json）会暴露它。
     ("上个月各公司毛利怎么样", ["毛利", "利润", "货主利润"], "semantic"),
     ("拼团专项销售", ["拼团"], "strict"),
     ("客户欠款", ["客户", "欠款", "应收"], "strict"),
@@ -614,8 +614,15 @@ def eval_architecture():
 
     # 14) recall 输出契约（正常命中 + harvest 分支非空 unit_id）
     hits = recall.search("客户欠款", 3)
-    normal_ok = bool(hits) and all(all(k in h for k in ("pool_id", "payload", "unit_id", "score"))
+    normal_ok = bool(hits) and all(all(k in h for k in ("pool_id", "payload", "unit_id", "score", "read_path"))
                                    for h in hits)
+    # 回链探针：导航类单元命中后 read_path 指向包内真实文件（两级跳转第一跳）
+    root_dir = Path(__file__).resolve().parents[2]
+    nav_hits = recall.search("人货场分析框架", 5)
+    nav_ok = any(h.get("read_path") and (root_dir / h["read_path"]).exists()
+                 for h in nav_hits)
+    add("闭环:read_path可解析", nav_ok,
+        f"nav_hits={len(nav_hits)} paths={[h.get('read_path') for h in nav_hits[:2]]}")
     harvest_home = os.environ.get("LEYAO_SEED_HOME")
     os.environ["LEYAO_SEED_HOME"] = str(mt / "empty")
     try:
@@ -786,6 +793,119 @@ def eval_entry_routing():
         f"scanned_paths={len(scripts)} broken={broken[:5]}")
 
 
+def eval_extension_layer():
+    """扩展层（后备能力槽）守门：只管入口可达与导航注册，不建内容基建。
+
+    对应 version/PRINCIPLES.md 能力分级：扩展层失败代价低（重读即可），
+    不校验正文正确性/陈旧性，只保证 agent 能触发（路由 + 导航单元）。
+    """
+    import re
+    root = Path(__file__).resolve().parents[2]
+    skill = (root / "SKILL.md").read_text(encoding="utf-8")
+    readme = root / "task/扩展资源/README.md"
+
+    # 1) description 覆盖两类能力：从 README 导航表"能力"列抽词（不人工挑词）
+    abilities = []
+    if readme.exists():
+        for line in readme.read_text(encoding="utf-8").split("\n"):
+            if not line.strip().startswith("|"):
+                continue
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if cells and cells[0] and cells[0] not in ("能力", "---"):
+                abilities.append(cells[0])
+    desc_line = next((l for l in skill.split("\n") if l.startswith("description:")), "")
+    covered = [a for a in abilities if a in desc_line]
+    add("入口:description覆盖两类能力", len(covered) >= 4,
+        f"abilities={abilities[:8]} covered={covered}")
+
+    # 1b) manifest description 同样覆盖两类能力：入口两处描述必须对齐，
+    #     否则 agent 按 manifest 元数据触发时扩展层能力不可见（P1 设计稿硬要求）。
+    manifest_path = root / "manifest.json"
+    manifest_desc = ""
+    if manifest_path.exists():
+        try:
+            manifest_desc = json.loads(manifest_path.read_text(encoding="utf-8")).get("description", "")
+        except Exception:
+            manifest_desc = ""
+    m_covered = [a for a in abilities if a in manifest_desc]
+    add("入口:manifest描述对齐两类能力", len(m_covered) >= 4,
+        f"abilities={abilities[:8]} covered={m_covered} len={len(manifest_desc)}")
+
+    # 2) 路由表含扩展层指针 + README 有导航表
+    pointer = "task/扩展资源/README.md" in skill
+    has_table = readme.exists() and "| 能力 |" in readme.read_text(encoding="utf-8")
+    add("入口:扩展层路由可达", pointer and has_table,
+        f"pointer={pointer} nav_table={has_table}")
+
+    # 3) 导航表可达：表"目录"列反引号内的路径，两级解析（原路径 / 方法论/+路径）
+    nav_ok, nav_bad = 0, []
+    base = root / "task/扩展资源"
+    nav_lines = ([l for l in readme.read_text(encoding="utf-8").split("\n")
+                  if l.strip().startswith("|")] if readme.exists() else [])
+    for line in nav_lines:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        # 目录列（第 3 列）的反引号 token 才是能力路径；边界章节的引用不算
+        for token in re.findall(r"`([^`]+)`", cells[2] if len(cells) >= 3 else ""):
+            p = token.rstrip("/")
+            if not p:
+                continue
+            cand = base / p
+            if not cand.exists():
+                cand = base / "方法论" / p   # '公共经验.md' 省略前缀
+            if cand.exists():
+                nav_ok += 1
+            else:
+                nav_bad.append(p)
+    add("扩展层:导航表可达", nav_ok > 0 and not nav_bad,
+        f"reachable={nav_ok} broken={nav_bad[:5]}")
+
+    # 4) 导航单元注册正确：有 nav 单元、零 concept 碎片、零 tools/ 路径单元
+    units = recall.load_units()
+    nav_units = [u for u in units if "nav" in (u.get("tags") or [])]
+    concepts = [u for u in units if "concept" in (u.get("tags") or [])]
+    tools_units = [u for u in units
+                   if "/tools/" in str((u.get("others") or {}).get("path", ""))]
+    add("扩展层:导航单元完整", len(nav_units) >= 6,
+        f"nav_units={len(nav_units)} (README行+app+index分节)")
+    add("扩展层:零碎片", not concepts and not tools_units,
+        f"concept={len(concepts)} tools_path={len(tools_units)}")
+
+    # 5) 核心词可召回：能力词在 top5 的 answer 前 400 字可见（导航命中即能触发）
+    for kw in ("人货场", "目标拆解", "复盘汇报"):
+        hits = recall.search(kw, 5)
+        visible = any(kw in h["answer"][:400] for h in hits)
+        add(f"扩展层:核心词可召回[{kw}]", visible,
+            f"top1={hits[0]['answer'][:24] if hits else 'NONE'}")
+
+    # 6) 取数层召回：执行器单元带业务问法 + 同板块 trigger 不重合 + 细节层无 TOC
+    biz_units = [u for u in units if "executor" in (u.get("tags") or [])]
+    with_biz = [u for u in biz_units
+                if any(len(t) >= 3 and re.search(r"[\u4e00-\u9fa5]", t)
+                       and "执行器" not in t for t in (u.get("trigger") or []))]
+    add("取数:执行器带业务词", len(with_biz) >= 10,
+        f"executors={len(biz_units)} with_business_trigger={len(with_biz)}")
+    by_board: dict[str, set] = {}
+    for u in biz_units:
+        board = (u.get("description") or "").split("：")[0]
+        by_board.setdefault(board, set()).add(tuple(sorted(u.get("trigger") or [])))
+    dup_boards = [b for b, s in by_board.items() if len(s) == 1 and
+                  sum(1 for u in biz_units if (u.get("description") or "").startswith(b + "：")) > 1]
+    add("取数:执行器问法不重复", not dup_boards,
+        f"boards={len(by_board)} same_trigger_boards={dup_boards[:5]}")
+    toc_units = [u for u in units if "detail" in (u.get("tags") or [])
+                 and re.search(r"\(#", u.get("description") or "")]
+    add("取数:细节层无TOC", not toc_units,
+        f"detail={sum(1 for u in units if 'detail' in (u.get('tags') or []))} toc={len(toc_units)}")
+
+    # 7) 出库统计类问句 top1 必须可执行（BI Ultra / PMS PRO 都是合法路由，
+    #    SKILL.md §3.1 声明此为真实歧义，不指定具体执行器避免过拟合 GOLDEN）
+    h = recall.search("出库统计怎么查", 3)
+    exec_ok = bool(h) and bool((h[0].get("execute") or {}).get("path")) and \
+              "出库统计" in (h[0].get("execute") or {}).get("path", "")
+    add("取数:出库问句可执行", exec_ok,
+        f"top1={h[0]['answer'][:36] if h else 'NONE'} path={(h[0].get('execute') or {}).get('path') if h else None}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="进化层内嵌回归评测")
     ap.add_argument("--quick", action="store_true", help="只跑召回质量")
@@ -807,6 +927,7 @@ def main():
         eval_architecture()
         eval_doc_purity()
         eval_entry_routing()
+        eval_extension_layer()
 
     strict = [r for r in results if r["level"] == "strict"]
     strict_pass = sum(1 for r in strict if r["ok"])

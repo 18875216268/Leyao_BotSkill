@@ -49,56 +49,137 @@ def collect_contracts() -> list:
     return units
 
 
+def _board_questions(board: str) -> list[str]:
+    """从板块 main.md §2「典型问法」表格第 2 列抽业务问法（去引号、按 / 拆细）。"""
+    f = TASK / "数据查询" / "契约" / "references" / board / "main.md"
+    if not f.exists():
+        return []
+    m = re.search(r"## 2\.[^\n]*\n(.*?)(?=\n## 3\.)",
+                  f.read_text(encoding="utf-8", errors="replace"), re.S)
+    if not m:
+        return []
+    out = []
+    for line in m.group(1).split("\n"):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or cells[0] in ("信号", "---"):
+            continue
+        q = cells[1].strip().strip('"\'“”')
+        for part in re.split(r"[/、]", q):
+            part = part.strip().strip('"\'“”')
+            if len(part) >= 3 and not part.startswith("<"):
+                out.append(part)
+    return list(dict.fromkeys(out))[:20]
+
+
 def collect_executors() -> list:
-    """执行器 → skill_mem 单元（自动扫描；scripts 存路径，不存代码）。"""
+    """执行器 → 语义单元：继承板块 main.md §2 的业务问法作为 trigger。
+
+    执行器描述原本只有内部文件名，业务口语词（出库统计/成本优势率）
+    不在语料里——这是口径类问句 top1 失准的根因。问法从契约原文
+    §2 表格自动提取，新增板块自带表格即生效，零人工词表。
+    """
     units = []
-    for f in sorted((TASK / "数据查询" / "契约" / "scripts").rglob("*执行器.py")):
-        doc = re.search(r'DOC\s*=\s*["\']([^"\']+)', f.read_text(encoding="utf-8", errors="replace"))
+    scripts = TASK / "数据查询" / "契约" / "scripts"
+    cache: dict[str, list[str]] = {}
+    for f in sorted(scripts.rglob("*执行器.py")):
+        text = f.read_text(encoding="utf-8", errors="replace")
+        doc = re.search(r'DOC\s*=\s*["\']([^"\']+)', text)
         name = doc.group(1).replace(".md", "") if doc else f.stem
-        units.append(make_unit(
-            name, f"调用 {name} 执行器取数", "",
-            str(f.relative_to(TASK)),
-            ["executor", f.stem.split("执行器")[0]],
-        ))
+        # 板块定位：优先 FOLDER 常量；无则用 scripts/ 下第一段目录
+        fm = re.search(r'^FOLDER\s*=\s*["\']([^"\']+)', text, re.M)
+        board = fm.group(1) if fm else str(f.relative_to(scripts)).split("/")[0].split("\\")[0]
+        if board not in cache:
+            cache[board] = _board_questions(board)
+        questions = cache[board]
+        # 同板块多执行器共用 §2 表，补册名/权限后缀区分（scm_a商品 15 个执行器）
+        stem = f.stem.replace("执行器", "")
+        suffix = re.sub(r"^scm(zy|qs)_", "", stem).replace("_", "")
+        parent = f.parent.name
+        distinct = [suffix, parent] if parent != board else [suffix]
+        triggers = [name] + questions + [s for s in distinct if s and len(s) >= 2]
+        # description = 板块 + 第一问法 + 执行器名：
+        # - 业务词进 description（answer 可见，口径类问句才能 top1 命中）
+        # - 执行器名保留去重差异（只塞共享问法会让 49 个合并成 14 个）
+        q0 = questions[0] if questions else name
+        desc = f"{board}：{q0} → {name} 执行器"
+        u = make_unit(name, desc, "", str(f.relative_to(TASK)),
+                      ["executor", f.stem.split("执行器")[0]])
+        u["trigger"] = list(dict.fromkeys(triggers))
+        units.append(u)
     return units
 
 
 def collect_resources() -> list:
-    """方法论根文件 → skill_mem 单元。
+    """扩展资源只注册「导航入口」，不注册内容正文。
 
-    关键：不能只取 text[:200]——核心概念（如"人货场""五段三层"）常在文件中部，
-    取开头 200 字会让这些方法论永远搜不到（实测方法论类 hit@5=0%）。
-    改为逐文件生成多个单元：一个概览 + 每个关键标题/术语行各一个单元。
+    扩展层是后备能力槽：更新快、使用低频、失败代价低（重读一遍即可）。
+    这些文档自带「命中导航→读全文」协议，正文不进召回库；注册正文只会
+    稀释业务召回（实测 1127 个 concept 碎片使口径类问句 top1 失准）。
+    导航表本身含能力名/术语名（如"人货场"在 index.md 表格行），必须进
+    description 才能命中——所以 overview 的 description 用导航表文本，不是 H1+前200字。
     """
     units = []
-    # 递归扫描：概念索引在子目录（如 经典思维模型/index.md），只扫根会漏（实测"人货场"搜不到）
-    candidates = sorted((TASK / "扩展资源" / "方法论").rglob("*.md"))
-    for f in candidates:
-        # 103 个思维模型正文是通用知识，不注册（会稀释业务召回）；只收 index 类导航文件
-        if f.parent.name == "经典思维模型" and f.stem != "index":
+    base = TASK / "扩展资源"
+    nav_files = [
+        base / "README.md",
+        base / "方法论" / "app.md",
+        base / "方法论" / "html汇报" / "app.md",
+        base / "方法论" / "分析复盘汇报" / "app.md",
+        base / "方法论" / "经典思维模型" / "app.md",
+    ]
+    for f in nav_files:
+        if not f.exists():
             continue
         text = f.read_text(encoding="utf-8", errors="replace")
         rel = str(f.relative_to(TASK))
-        # 概览单元
-        units.append(make_unit(f.stem, text[:200].replace("\n", " "), text[:1500],
-                               rel, ["methodology"]))
-        # 关键概念行：标题(#/##/###)、加粗术语(**xxx**)、编号条目
-        seen = set()
-        for line in text.split("\n"):
-            line = line.strip()
-            if len(line) < 4 or len(line) > 160:
-                continue
-            # 只收标题和加粗术语——编号条目太多会稀释业务召回（实测注册1456单元使术语hit@1从50%掉到25%）
-            is_key = (line.startswith("#") or
-                      (line.startswith("**") and line.endswith("**")))
-            if not is_key:
-                continue
-            clean = re.sub(r"[|`>#*]", " ", line).strip()
-            if len(clean) < 4 or clean in seen:
-                continue
-            seen.add(clean)
-            units.append(make_unit(f"{f.stem}-{clean[:20]}", clean[:200], clean,
-                                   rel, ["methodology", "concept"]))
+        if f.name == "README.md":
+            # README 导航表按「能力行」拆：整表塞 1 单元会让"目标拆解"被
+            # 800 字长文档稀释（实测进不了 top10），拆行后 top1 命中。
+            for line in text.split("\n"):
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) < 3 or not cells[0] or cells[0] in ("能力", "---"):
+                    continue
+                ability = cells[0]
+                desc = " ".join(cells[:3]).replace("`", "")[:400]
+                u = make_unit(f"nav-{ability}", desc, " ".join(cells), rel,
+                              ["methodology", "nav"])
+                u["trigger"] = [ability, cells[1][:30]]
+                units.append(u)
+        else:
+            table = " ".join(line.strip() for line in text.split("\n")
+                             if line.strip().startswith("|") and len(line.strip()) > 12)
+            desc = (table + " " + text[:200].replace("\n", " ")).strip()[:800]
+            u = make_unit(f.stem, desc, text[:1500], rel, ["methodology", "nav"])
+            abilities = [cells[0].strip() for cells in
+                         (line.strip().strip("|").split("|") for line in text.split("\n"))
+                         if cells and cells[0].strip() and len(cells[0].strip()) <= 20]
+            u["trigger"] = [f.stem] + abilities[:20]
+            units.append(u)
+
+    # index.md 按 ## 分节拆单元；每节 >100 条再分批（300 条/2800 字塞单单元
+    # 违反 ≤800 字上限，且术语名被截断会让"人货场"这类核心词搜不到）。
+    # description 只取术语名列（第 2 列）——整行含描述+页码，800 字只能装 43 条；
+    # 术语名列 100 条约 700 字，可完整容纳并让锚点词进入 answer 可见区。
+    idx = base / "方法论" / "经典思维模型" / "index.md"
+    if idx.exists():
+        rel = str(idx.relative_to(TASK))
+        sections = re.split(r"(?m)^##\s+", idx.read_text(encoding="utf-8", errors="replace"))
+        for sec in sections[1:]:                      # [0] 是 H1 前的引言
+            head = sec.split("\n", 1)[0].strip()
+            names = []
+            for line in sec.split("\n"):
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) >= 2 and cells[0].isdigit() and cells[1]:
+                    names.append(cells[1])
+            batches = [names[i:i + 100] for i in range(0, len(names), 100)] or [[]]
+            for j, batch in enumerate(batches):
+                desc = (head + " " + " ".join(batch)).strip()[:800]
+                u = make_unit(f"index-{head[:10]}-{j}", desc, desc[:1500],
+                              rel, ["methodology", "nav", "index"])
+                # 术语名进 trigger：BM25 对 description 长文本里单次出现的词
+                # 打分偏低（实测"目标拆解"输给 detail 高频词），trigger 补权。
+                u["trigger"] = [head[:12]] + batch[:40]
+                units.append(u)
     return units
 
 
@@ -125,6 +206,10 @@ def collect_contract_details() -> list:
             if len(s) < 12 or len(s) > 300:
                 continue
             if s.startswith(("#", "---", "```", "|")):
+                continue
+            # TOC 锚点列表行（- [金额口径](#金额口径)）不是知识，是目录——
+            # 注册后"本月出库金额口径"top1 曾是它（无 execute 的死链）。
+            if re.match(r"^\s*[-*]\s*\[.+\]\(.+\)", s):
                 continue
             if re.search(r"\b[0-9a-f]{20,}\b", s):  # 卡片ID行，无语义
                 continue

@@ -294,6 +294,10 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
                 "params_hint": o.get("params_hint"),
                 "permission": o.get("permission_hint"),
             } if (o.get("executor_path") or o.get("action")) else None,
+            # 导航类单元（如扩展资源 app.md）无执行器，命中后给可读全文路径。
+            # 仅对有 path 且非执行器单元填充，保持与 execute 语义不混淆。
+            "read_path": ("task/" + str(o["path"]).lstrip("/"))
+                         if (o.get("path") and not o.get("executor_path")) else None,
             "unit_id": unit_id(u),
             "pool_id": o.get("pool_id"),   # pool 来源单元回池核验用；builtin 为 None
             "use_count": hit_uses,
