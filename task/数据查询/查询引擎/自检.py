@@ -235,15 +235,29 @@ def check_index_layer():
     else:
         res.append(("OK", "数据区/ 源文件齐全", f"dump {_P.DUMP.stat().st_size // 1024}KB"))
     if not _P.DB.exists():
-        res.append(("WARN", "运行时 .db 不存在（路由/字段库不可用）",
+        res.append(("WARN", "运行时 .db 不存在（系统/文档/卡片/字段索引均不可用）",
                     "python task/数据查询/查询引擎/初始化.py --restore"))
         return res
     try:
         con = _sq.connect(f"file:{_P.DB}?mode=ro", uri=True, timeout=3)
         n = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
-             for t in ("systems", "docs", "cards", "fields")}
+             for t in ("systems", "doc", "card", "field", "concept", "concept_link", "alias")}
+        meta = dict(con.execute("SELECT k,v FROM meta"))
+        ver = meta.get("schema_version", "?")
+        # checksum 验真：重算比对，发现手工改库
+        try:
+            _sp2 = _iu.spec_from_file_location("yb_rebuild", Path(__file__).resolve().parent / "重构建库.py")
+            _rb = _iu.module_from_spec(_sp2); _sp2.loader.exec_module(_rb)
+            real = _rb._compute_checksum(con)
+            ck_ok = (meta.get("data_checksum") == real)
+        except Exception:
+            ck_ok = None
         con.close()
-        res.append(("OK", "运行时 .db 可用", str(n)))
+        ck_mark = "OK" if ck_ok else ("篡改" if ck_ok is False else "?")
+        res.append(("OK", f"运行时 .db 可用 (schema {ver}, 校验和 {ck_mark})", str(n)))
+        if ck_ok is False:
+            res.append(("WARN", "data_checksum 不符：.db 可能被手工改过",
+                        "python -S 初始化.py --import 重建"))
     except Exception as e:
         res.append(("WARN", "运行时 .db 读取失败", str(e)[:80]))
         return res

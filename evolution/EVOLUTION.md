@@ -116,9 +116,71 @@
 - eval 新增扩展层入口守门、read_path 探针、取数业务词/TOC/可执行路由断言；不新增 BM25 参数调参。
 - 设计稿逐项复核补齐：manifest description 与 SKILL.md 对齐覆盖两类能力词，eval 增对应守门断言；补做 ID 快照比对（0 归档命中）、跨文件 id 冲突扫描（0）、导航表可证伪演练（移走 `方法论/公共技能.md` 后断言失败）、两级跳转探针（命中导航单元返回 `read_path` 且路径可达）。
 
+## v2.10.0 每周自动更新引导原生嵌入（2026-12-06）
+- 纯文档改动：零代码、零字段、零脚本、零新 eval 断言；不写本机路径与任务 id。
+- SKILL §3 调用链「每天首次」挂一行星期一判定：是→读维护层 §4.3，否→跳过；判定由 agent 自行完成，非周一零维护层开销。
+- MAINTENANCE §4.1 补口径"任务在=已开启、不在=未开启，技能不存状态"；§4.3 补 agent 引导段（查任务→问→建→否下周一→主动关闭停用），复用原有平台无关〈设置引导〉表，不重写模板。
+- 路由两路径直达 §4.3：agent 主动走 §3 调用链判星期一才读；用户主动问/开关走路由表直指 §4.3。删除 update-guide 薄指针（无意义中间层，底层重构不留兼容残留）。description 补"更新/定时升级"能力词提升主动问命中。
+
+## v2.11.0 移除索引路由.py（2026-12-06）
+- 全维度实测（隔离 HOME、25 题同集）：路由.py top5 命中 10/25（40%），L3 recall 23/25（92%）；"路由命中但 L3 未命中"=0 题，零独有价值；路由.py 仅快 14%（进程启动差异）、输出省 51% token，但换来低准确率，净收益为负。
+- 依赖判定：路由.py 是纯叶子（全仓零 import、eval 守门不检查它）；其消费的 search_text/words 由建索引.py/初始化.py/字段库.py 共用，非专属资产。只删脚本不动索引库。
+- 只删脚本 + 清 4 处文档引用（SKILL §4、问题处理开头+Q9、MAINTENANCE 目录树）；§4 与 Q9 改为 recall→evidence→§4 表→§3.1→问用户的原生链路，无新概念无钩子。
+- 验证：全仓零残留（grep 三模式 + find 文件名）、eval 62/62 strict 59/59、独立 agent 隔离盲测 12/12（含定位类走新链路）。
+- 实测报告：`03-结果交付区/route-removal-decision-20261206.md`；数据：`02-任务执行区/route-decision-1206/`。
+
+## v2.11.1 无缝抹平补丁（2026-12-07）
+- v2.11.0 只清显式"路由.py"引用，两轮独立瑕疵盲测发现隐藏痕迹（判定"有明显瑕疵"）：数据区 README 仍是路由.py docstring 复刻（RRF/动态截断，全包无实现）、data-boundary"查询引擎为 BM25+字段兜底"指向不存在的命令、schema 注释"文档（路由单元）"、自检.py"字段库不可用"收窄失准、公共经验"BI 侧 BI 侧索引检索"、问题处理 Q9 与开头顺序矛盾、§4 表无自然语言→板块映射支撑。
+- 无缝修复：删 `__pycache__/路由.pyc`；数据区 README 改写为真实取数/字段定位/语义召分工、修 query/ 旧路径；data-boundary 删孤儿句；schema 注释去"路由"；自检提示改为准确影响面；公共经验去重复；§4 与 Q9 补"各板块 main.md §2『什么情况下使用』（信号→典型问法→用哪份/哪个 action）"作原生定位接管（16/16 板块均有此表）；commands.md 补 evidence 真实字段（verdict 三种/missing_terms/present_terms/related_terms/corpus_size，未命中自带、无需开关）；顺带修预存断链 data/README.md。
+- 教训：第一轮"零残留"是假象——只搜"路由.py"漏掉语义痕迹；第二轮自己引入 `--evidence` 幻影参数（memos_client 不接受，仅 recall.py 有），被第三轮盲测抓出才修。**"无缝"必须由独立盲测判定，不能自证。**
+- eval 62/62。
+
 ## 边界
 - 蒸馏按 `DISTILL_RULES.md` 判据：纠错类自动蒸馏，非纠错类由 agent 判断写入
 - 口语长句噪声 bigram 仍影响部分问句（如含"上个月/怎么样"的长句），不做疑问词剥离/调参（避免过拟合），这类问句保留在 semantic 档如实披露
 - 同板块多执行器共用 §2 问法表（如 scm_a商品 15 个），执行器选择靠 trigger 册名/权限后缀区分，无法完全精确到单一执行器
 - "出库统计"存在 BI Ultra / PMS PRO 双执行器，属真实歧义，按 §3.1 裁决不强行指定
 - 扩展层正文正确性/陈旧性无守门（低代价后备层，重读即可）；捕获仍靠 agent 主动（宿主无 hook）
+
+
+## v3.0.0（2026-12-07）数据层五层重构
+- 结构：旧 docs/cards/fields/words/id_types + 8 处碎片语义 → 五层（物理 doc/field/identifier · 概念 concept/field_concept · 词法 alias/stopword · 检索 fts_concept · 元数据 meta）。SSOT：业务语义只在 concept，别名只在 alias，物理字段只存技术属性。
+- 全量概念：2320 字段 100% 挂载 concept，按规范名归一为 949 个概念（非 2320 冗余实体，遵循 DataHub 不物化每列教训）。
+- 沉睡词表接线：words 六类（doc_kw/field_alias/whole/root/expand/stop）→ alias/stopword；whole/root/expand 作为 term 词法项由 `--term` 消费，不再造 field_count=0 的孤儿概念。
+- FTS5：external content + 官方三触发器；中文短词（1-2字）实测 FTS5 召回 0，故检索走 alias 精确→FTS5 长词→LIKE 兜底三级；查询串做特殊字符转义（< > 等实测会语法错误）。
+- 删除：`--from-bi`（旁路写库致漂移，需外网凭证）、`--retranslate`（缺译名表时英文覆盖中文）；`--rename-field` 改为改 concept.canonical_name 并旧名转 synonym。
+- dyn → field.dynamic_spec；数据校验 meta.data_checksum 接入 自检.py 验真。
+- 权威源：索引源.json（49 docs）比旧 .db（46 docs）多 3 个活动提报文档，新库以它为准修复漂移。
+- 索引源定点清洗：`search_text`（docs/cards/fields 共 3160 处，零消费者孤儿字段）从 索引源.json 与 schema 契约一并删除；4 个改动契约文档的 doc_hash 定点更新，`建索引.py --check` stale=false。词表 471 条业务别名原样保真——不采用全量重生成（其 `load_words_from_db` 反推会把 18 条业务词如出库金额/欠款金额/让利率换成通用词，净损失）。
+- 真实切换：一次性从旧库（docs/cards/fields/words/id_types + 3 视图）切到 v2.0；劫取旧库 340 条 identifier 与 dyn；checksum sha256:df2d3ec3…；切换前库级备份在 用户区 data/index/backup/预切换-v1-20261207-123947/。
+- 验证：新库 49docs/791cards/2320fields/949concepts/3006alias/23stopword/340identifier，checksum+FTS+覆盖率全绿；schema restore 324ms；eval 62/62 strict 59/59；自检三重索引层 OK；隔离全量 restore+eval 复验一致。
+
+## v3.1.0（2026-12-07）概念层级原生化（榫卯版）
+- 定位：25 条 field_alias 词表此前 23/25 键命中不了 concept_map，写成 `__unbound__`，94 条别名名义存在实际被检索过滤。根因不是代码 bug，是业务术语层从未被建模——concept 扁平无层级，表达不了"上位业务概念统辖下位字段概念"。
+- 结构：concept 表零改动，新增 concept_link 边表（SKOS broader/narrower，多值 DAG，只存直接边、传递闭包查询时算）。对照 W3C SKOS 三要素：prefLabel=canonical_name、altLabel=alias、broader/narrower=concept_link，至此完备。W3C Reference 明确 broaderTransitive 供 query expansion 提升召回——本轮下钻即此用途。
+- 三类术语统一走一段代码（无 if 分支）：跨字段上位（出库金额→12字段）建上位 concept + 层级边；字段级（批号）复用已有 concept；纯口径（让利率/欠款金额，0 字段）建 concept 不建边，检索层返回概念+altLabel。
+- 稳定 ID：新业务概念用 `c_biz_<sha1(norm键)[:8]>`，追加在 c_0001..c_0949 之后，不打乱现有 ID；canonical_name 精确等于词表键（含"联系 人"空格原样），保证 load_words_from_db 反推闭合。
+- 检索：`检索.py` 加 `_descendants()` 递归 CTE，命中上位概念时聚合下位字段；命中末端概念时 descendants 为空，行为与改造前完全一致（回归安全）。入口三级不变，无第四级补丁。
+- 修复既有脏数据：94 条 `__unbound__` 别名重挂到业务概念；verify 新增 link_no_orphan / no_unbound_alias 两项守门。
+- 审查补充（实施前独立复核发现并落实）：dump 的 INSERT_ORDER 加 concept_link（否则 restore 丢边）；checksum 纳入 concept_link；自检/README/字段库 --schema 同步计数。
+- schema_version 2.0→2.1；SKILL/manifest/VERSION 三处 3.0.0→3.1.0（eval 版本一致性守门）。
+- 报告：`03-结果交付区/concept-hierarchy-design-20261207.md`（含五条榫卯判据、五缺陷审查表、验证方案）。
+- 收官验收（禁字节码隔离复验）：eval 62/62、strict 59/59；深度自检 49 执行器 OK；数据层八项校验全绿，checksum `sha256:5e1a6c6d…`；隔离 HOME restore→import×2 三次 checksum 一致，41 条层级边完整；`改造校验.py` 基线改从 SQLite 唯一源取（旧文档 10 列表解析已失效），snapshot-all/verify-all 通过。
+- 残余清理：`建索引.py` 对索引型执行器合法空 ACTIONS 不再误报告警；3 个开发 `_backup_*` 目录归档到 `04-归档区/技能包开发备份_20261207/`，包内 `__pycache__`/`.pyc` 清零。
+
+## v3.1.1（2026-12-08）业务名词解释与中英对照原生化
+- 缺口实测：`concept.definition` 全库 0 条（schema 预留从未消费）；中英对照只有 1342 条物理字段 translation，业务名词层无定义、无英文入口。本轮只挖已有 16 板块，资金/售后/店铺/资质/白条/月结/电汇/AI 助手 8 类新模块继续不纳入。
+- 证据链（不臆造）：SCM 主包 377 条路由↔中文名映射作 English slug；bundle 内 5 条 `tip` 为平台原生定义（访客数/采购店数/当日新店/当日复购药店/支付金额）；登录态 UI 实抓表头与页面原文补客户/开户口径；乐药云智库 slug 补控销/禁销/供货对象/批购包邮/优惠券权威口径；已有契约 §4 补 P1/P4/P8 等财务口径。
+- 结构：`数据区/术语源.json` 为业务语义唯一权威源（137 条，16 板块），`重构建库.py` 原生消费——定义写 `concept.definition`（FTS5 definition 列随之可检索），英文译名与源码标识写 `alias(translation, locale='en')`，新概念用稳定 ID `c_term_<sha1>`，同名复用不重复建实体，层级沿用"规范名包含术语名"推导 broader/narrower；`checksum` 纳入 definition，`verify` 加 terms_defined 守门。全量重建幂等，无手工补库步骤。
+- 回写：16 篇 `main.md` §4 末尾各加一节「中英对照与源码锚点」；main.md 是纯人读导航层不进索引，术语源 json 是机器检索层，两层职责分离，互不覆盖。已在 §4.1/§4.2 出现过的名词写「定义见上文」，不重复占上下文。
+- 验收：`verify` 九项全绿（137 定义 / 230 英文译名 / 1088 concept / 251 link / 2320 field）；`自检` 环境就绪、data.sql 与 .db 同步；eval 62/62、strict 59/59；`改造校验` 对齐 1162/1162；隔离 HOME `--restore` 复现 137 定义 + 230 译名，无本机状态依赖。英文 `controlled distribution` 精确命中「控销」并下钻 9 个字段。
+- 学习区产物：`02-任务执行区/业务学习-20261208/06-术语挖掘/`（证据分级、术语源生成脚本、main 回写脚本、人读对照报告、改动前备份）。
+
+## v3.1.2（2026-12-08）以 agent 为中心的名词查询闭环
+- 复核发现两处 v3.1.1 的真实问题（不臆断、实测）：① 16 篇 main.md §4「中英对照与源码锚点」188 行 / 18390 字 / 占全文 26.4%，与 术语源.json 100% 重复（188 行中文名词、133 英文标识全命中），且 main.md 不进检索索引、SKILL 路由只读 §2，agent 根本不会读——是冗余上下文，不是收益。② 137 条 `concept.definition` 写入后全库无读取代码（grep definition 仅命中写入点与 schema 说明），agent 查不到，等于死数据。
+- agent 视角实测：recall（第一入口）对 137 术语仅 45.3% 命中术语名，命中里 61/62 是执行器指针/片段而非可复述定义；未命中 55 条多为源码路由类术语（拼团竞价/追溯码审核等）。结论：名词精确定义是真实盲区，数据库对照层有价值，但缺「识别信号」与「返回出口」两环。
+- 改动（只做三件事，零 schema 变更、不扩新模块）：① 撤回 16 篇 main.md 对照节，用 v3.1.1 改动前备份逐字恢复（校验：删节后与备份逐字相等；§2 路由 16/16 保留；对照节 0）；main.md 作为板块引导/API 路由文档本身完全保留。② `检索.py` hits 新增 `definition`/`en`，agent 一次调用拿到「中文+定义+英文+关联字段」，不碰 字段库.py（字段出口）与 recall（口径出口）；alias 精确匹配加 `lower()` 大小写兜底，精确写法仍 100 分优先、兜底 85 分。③ SKILL 路由表加一行「业务名词/英文标识/字段含义『是什么』→ 检索.py --json；未命中再走 recall」。
+- 残留处理：`write_main.py` 改为只输出停用提示（不再写 main.md，杜绝冗余回流）；schema 注释补 `term` 取值（770 条词法词项本就被 建索引.py 消费，非死数据）；版本 3.1.1→3.1.2 三处同步。
+- 明确不做：不扩 recall 语料（口径层已有，避免双源）、不臆造 12 条无口径业务定义、不加 schema 表/版本、不把 evidence 塞进任何返回、不改 `--term` 词根词典语义。
+- 验收：见本轮测试结论（eval / 改造校验 / 自检 / dump / 隔离 HOME restore / 名词与英文大小写实测）。
+- 八原则审计收尾（同版本，2026-12-08）：全仓只读审计仅 2 项真实发现——① 2 个 pyc 字节码残留（已清零）；② `bi_a2Ultra_出库统计.md` §5.2 两个「月」同名歧义（按原始 UI `catalog.json` 的 parentFdName 证据标注出库/支付，§5.5 补口径，不动 fdId）。文档变更使索引源 `stale=true`，按 `建索引.py` → `初始化.py --import` → `--dump` 收敛：两轮结果一致、stale=false；层级边 251→432（新增 181 条均为「泛词→具体词」包含关系，如 周→上限刷新周期、价格→最后Pch价格），checksum `f431ddb5…`→`caad4de8…`，术语层 137 定义 / 230 英文译名不变。全套复验绿：eval 62/62 strict 59/59、改造校验 1162/1162、自检环境就绪、九项校验一致、verify_integrity ok、隔离 HOME restore 复现一致、名词出口「控销/controlled distribution」100 分与「PAYTIME」85 分。报告：`03-结果交付区/audit-8principles-20261208.md`。

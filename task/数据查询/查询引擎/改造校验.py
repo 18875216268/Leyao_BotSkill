@@ -43,10 +43,13 @@ def _db_fields(doc_id):
     if not DB.exists():
         return []
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=3)
-    rows = con.execute("SELECT doc,fd_id,name_zh,src FROM fields WHERE doc=? AND deprecated=0",
-                       (doc_id,)).fetchall()
+    rows = con.execute(
+        "SELECT f.doc, f.fd_id, f.src, "
+        "(SELECT co.canonical_name FROM field_concept fc JOIN concept co ON co.id=fc.concept_id "
+        " WHERE fc.field_id=f.id ORDER BY CASE fc.mapping_type WHEN 'manual' THEN 0 ELSE 1 END LIMIT 1) AS zh "
+        "FROM field f WHERE f.doc=? AND f.deprecated=0", (doc_id,)).fetchall()
     con.close()
-    return [{"fd_id": r[1], "name_zh": r[2], "src": r[3]} for r in rows]
+    return [{"fd_id": r[1], "name_zh": r[3], "src": r[2]} for r in rows]
 
 
 def _db_count():
@@ -54,7 +57,7 @@ def _db_count():
     if not DB.exists():
         return 0
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=3)
-    n = con.execute("SELECT count(*) FROM fields WHERE deprecated=0").fetchone()[0]
+    n = con.execute("SELECT count(*) FROM field WHERE deprecated=0").fetchone()[0]
     con.close()
     return n
 
@@ -105,16 +108,20 @@ def snapshot(name, quiet=False):
             return {"ok": False, "error": "FILE_NOT_FOUND", "arg": name}
         return out({"ok": False, "error": "FILE_NOT_FOUND", "arg": name}, 2)
     b = load_builder()
-    text = md.read_text(encoding="utf-8", errors="ignore")
-    fields = b.extract_fields_bi(text)
     did = b.doc_id_of(md)
+    text = md.read_text(encoding="utf-8", errors="ignore")
+    # v2.1 起字段唯一源是 SQLite，文档不再物化 §5.0 的 10 列字段表；
+    # 基线必须取自同一唯一源，否则会把「解析不到字段」误判成「字段守恒」。
+    fields = _db_fields(did)
     snap = {
         "doc": did, "file": md.relative_to(ROOT).as_posix(),
         "doc_hash": b.sha1_of(md),
         "line_count": len(text.splitlines()),
         "field_count": len(fields),
-        "unique_fd_ids": len({f["fd_id"] for f in fields if f["fd_id"] != "—"}),
-        "fields": [{"name": f["name_zh"], "fd_id": f["fd_id"], "card": f["action"]} for f in fields],
+        "unique_fd_ids": len({f["fd_id"] for f in fields
+                              if f.get("fd_id") and f["fd_id"] != "—"}),
+        "fields": [{"name": f.get("name_zh") or "", "fd_id": f.get("fd_id") or "—",
+                    "card": ""} for f in fields],
         "sections": section_lines(text),
         "code_blocks": code_blocks(text),
     }
@@ -196,7 +203,7 @@ def verify_all():
     if DB.exists():
         try:
             con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=3)
-            n_db = con.execute("SELECT count(*) FROM fields WHERE deprecated=0").fetchone()[0]
+            n_db = con.execute("SELECT count(*) FROM field WHERE deprecated=0").fetchone()[0]
             con.close()
         except Exception:
             pass

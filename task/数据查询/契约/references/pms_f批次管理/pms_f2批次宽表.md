@@ -83,7 +83,7 @@
 | 密码查看次数 | `POST /datacenter_pms/web/exportinfo/updatePasswordNum/pv4860` | `{"id":<任务ID>}` |
 
 > 实测：`task`（任务列表）不带参数可直接返回 `40001 请求成功`；`password`（取密码）缺 `id` 报 `42053 文件id不能为空`。
-> 完整导出链路（提交→轮询→下载→解密）见 `pms_d板块知识库.md`。
+> 完整导出链路（提交→轮询→下载→解密）见 `pms_d销售管理/pms_d2促销毛利管理.md` §4（PMS 全板块共用导出闭环）。
 
 
 ### 2.2 筛选控件

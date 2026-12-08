@@ -196,10 +196,9 @@
 
 
 
-> **字段库**：本节字段已同步到 `data/索引.db` 的 `fields` 表，可按名/按卡片检索：
+> **字段库**：本节字段已同步到 `data/index/索引.db` 的五层库（`field`+`concept`），可按名/按卡片检索：
 > `python task/数据查询/查询引擎/字段库.py --doc d_bi_a1每月销售目标 --limit 60`
 > 筛选类字段（`src=数据源`）可直接放进 `filters[]`；卡片计算字段只用于取数返回（放 `zoneData`）。
-> 若看板后续新增卡片/字段，跑 `建索引.py --from-bi references/bi_a运营线/bi_a1每月销售目标.md --page <pageId>` 可实抓补全。
 
 
 ##### 5.0.1 卡片字段数由**卡片设计**决定（不是裁剪）

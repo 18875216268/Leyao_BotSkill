@@ -15,14 +15,14 @@
 Leyao_BotSkill/                      ← 技能根 = 本包，唯一正版
 ├── SKILL.md                         L1 入口：路由 + 锚点 + 按需指针（版本权威源之一）
 ├── manifest.json                    五层清单 + 数据边界 + 版本（版本权威源之一）
-├── references/                      L1 按需参考：commands / data-boundary / update-guide / credentials / os-model
+├── references/                      L1 按需参考：commands / data-boundary / credentials / os-model
 ├── README.md / INSTALL.md
 ├── task/                            L2 任务处理层：接任务(名词) → 处理取数(动词)
 │   ├── 数据查询/
 │   │   ├── 契约/
 │   │   │   ├── references/          口径与 API 契约文档（按板块分目录）
 │   │   │   └── scripts/             执行器薄包装：DOC + ACTIONS
-│   │   ├── 查询引擎/                基础 / 路由 / 字段库 / 建索引 / 初始化 / 自检 / 改造校验 / 反查字段中文名 / 执行器核心
+│   │   ├── 查询引擎/                基础 / 字段库 / 建索引 / 初始化 / 自检 / 改造校验 / 反查字段中文名 / 执行器核心
 │   │   └── 数据区/                  schema.sql · data.sql · 索引源.schema.json · README.md
 │   └── 扩展资源/方法论/             复盘汇报 / HTML / 思维模型 / 公共技能 / 公共经验
 ├── evolution/                       L3 自我进化层：注册→召回→使用→反馈→蒸馏→归档→退役
@@ -55,7 +55,7 @@ LEYAO_SEED_HOME/                     ← 唯一 HOME；未设置时按平台默�
                                         Linux    $XDG_DATA_HOME/leyao-seed/
 ├── data/                            ← 需持久化，升级不覆盖
 │   ├── inbox/*.json                 L3 统一语义单元 + 单一 archive.json + feedback.jsonl
-│   └── index/                       L2 字段索引：索引.db（docs/cards/fields）
+│   └── index/                       L2 五层索引：索引.db（doc/field/concept/alias/fts/meta）
 │       ├── 索引源.json              doc↔exe 映射 + doc_hash / exe_hash（守门锚点）
 │       └── baseline/ · backup/      回滚快照（SQLite 三元组同进同出）
 ├── cache/                           ← 可重建，可整体删除
@@ -227,6 +227,7 @@ ipconfig /flushdns
 - **运行时禁止**：agent 处理业务任务时不得自动拉取 / 自动更新 / 自动部署。
 - **更新是独立维护行为**：由用户按需触发，或由平台定时调度器触发；都不在业务运行时链路上。
 - **本包以 §4.2 登记的地址为唯一发布源**：升级由维护者按该地址获取，用户区数据不受影响。外部技能/依赖的地址见 `task/扩展资源/方法论/公共技能.md`。
+- **开启与否由 agent 查任务存在性判断**：任务在 = 已开启，不在 = 未开启；技能不存状态字段。
 
 ### 4.2 更新地址登记表
 
@@ -241,6 +242,8 @@ ipconfig /flushdns
 **默认按需**：用户/维护者需要升级时才执行 §4.4；运行时不检查、不拉取、不提示更新。
 
 **可选每周定时**：由平台调度器（非技能运行时）每周触发一次，自动检查发布源并按需升级。调度是维护行为，与业务运行时分离，不改变 §4.1 的运行时纪律。
+
+**agent 每日首次引导（仅星期一，人机会话）**：入口判定为星期一时读本节——查平台是否已有"每周一自动更新"任务；有→跳过；无→问用户"是否开启每周一自动更新？"，是→按下方〈设置引导〉建任务并告知，否→下周一再问。用户主动说"关闭每周自动更新"→停用该任务（此后周一查不到会重新问，属预期）。
 
 定时任务的一次执行流程：
 

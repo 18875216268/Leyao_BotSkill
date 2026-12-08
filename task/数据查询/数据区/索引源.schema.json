@@ -1,9 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "任务处理层索引源",
-  "description": "由 task/数据查询/查询引擎/建索引.py 从 references/**/*.md + scripts/**/*执行器.py 生成；中间产物在用户区 query/。禁止手写。",
+  "description": "由 建索引.py 从契约 md + 执行器源码生成的中间产物（用户区 data/index/），是 重构建库.py 的输入；不是最终库。最终五层库见 schema.sql。禁止手写。",
   "type": "object",
-  "required": ["schema", "format", "generated_at", "counts", "systems", "docs", "cards", "fields"],
+  "required": ["schema", "format", "generated_at", "counts", "systems", "docs", "cards", "fields", "words"],
   "properties": {
     "schema": {
       "type": "string",
@@ -48,9 +48,9 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "system", "board", "name", "permission", "md", "exe", "doc_hash", "exe_hash", "keywords", "summary", "search_text"],
+        "required": ["id", "system", "board", "name", "permission", "md", "exe", "doc_hash", "exe_hash", "keywords", "summary"],
         "properties": {
-          "id": { "type": "string", "pattern": "^d_[a-z0-9_]+$" },
+          "id": { "type": "string", "pattern": "^d_[a-zA-Z0-9_\u4e00-\u9fff]+$" },
           "system": { "type": "string" },
           "board": { "type": "string", "minLength": 1 },
           "sub": { "type": "string", "description": "二级板块，空串表示无" },
@@ -63,7 +63,6 @@
           "exe_hash": { "type": "string", "pattern": "^sha1:[0-9a-f]{40}$" },
           "keywords": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 12 },
           "summary": { "type": "string", "maxLength": 120 },
-          "search_text": { "type": "string", "description": "检索用拼接串：systemName + board + sub + name + keywords + summary" },
           "extra": { "type": "object" }
         },
         "additionalProperties": false
@@ -74,15 +73,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["doc", "action", "name", "nfield", "search_text"],
+        "required": ["doc", "action", "name", "nfield"],
         "properties": {
           "doc": { "type": "string", "pattern": "^d_" },
           "action": { "type": "string", "minLength": 1 },
           "name": { "type": "string", "minLength": 1 },
           "group": { "type": "string" },
           "cd_id": { "type": "string" },
-          "nfield": { "type": "integer", "minimum": 0 },
-          "search_text": { "type": "string" }
+          "nfield": { "type": "integer", "minimum": 0 }
         },
         "additionalProperties": false
       }
@@ -99,7 +97,7 @@
           "name_zh": { "type": "string", "description": "中文检索名（词根/LLM/人工产出）" },
           "name_en": { "type": "string", "description": "原字段 key（BI 为中文名时与 name_zh 相同）" },
           "fd_id": { "type": "string", "description": "BI 为观远 fdId；PMS/SCM 为 key 名；无字段时为 —" },
-          "fd_type": { "type": "string", "pattern": "^(STRING|DOUBLE|DATE|LONG|INT|ARRAY|OBJECT|—)$" },
+          "fd_type": { "type": "string", "pattern": "^(STRING|DOUBLE|DATE|LONG|INT|NUMBER|SUB_DATE|ARRAY|OBJECT|—)$" },
           "role": { "type": "string", "pattern": "^(维度|指标|—)$" },
           "aggr": { "type": "string" },
           "src": { "type": "string", "pattern": "^(数据源|卡片计算|数据源·未引用|无独立字段)$" },
@@ -110,11 +108,17 @@
           "confidence": { "type": "string", "pattern": "^(high|low)$" },
           "locked": { "type": "boolean", "description": "true=人工确认，自动流程不覆盖" },
           "deprecated": { "type": "boolean" },
-          "search_text": { "type": "string" },
           "extra": { "type": "object" }
         },
         "additionalProperties": false
       }
+    },
+
+    "words": {
+      "type": "array",
+      "description": "词表中间产物（六类：whole/root/doc_kw/field_alias/expand/stop），由 重构建库.py 归一到 alias/stopword",
+      "items": { "type": "array", "minItems": 3, "maxItems": 3,
+                 "items": [{ "type": "string" }, { "type": "string" }, { "type": "string" }] }
     }
   },
   "additionalProperties": false

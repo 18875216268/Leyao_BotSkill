@@ -10,4 +10,4 @@
 | 外置（一次性迁移快照）| `LEYAO_SEED_HOME/_backup/migrate_v1/`（同盘快照，只防误操作，不防硬件故障） | 永不覆盖 |
 | 凭证 | `%LOCALAPPDATA%\<系统>\`（各登录器自管，不并入统一 HOME） | 永不覆盖 |
 
-用户区默认 `%LOCALAPPDATA%\leyao-seed\`（Windows）/ `~/Library/Application Support/leyao-seed`（macOS）/ `$XDG_DATA_HOME/leyao-seed`（Linux），可用 `LEYAO_SEED_HOME`（**必须绝对路径**）覆盖。根路径与三层分区的唯一权威在 `resources/paths.py`；CLI 入口调用 `ensure_userarea()` 显式建目录，库函数不建目录。查询引擎为 BM25 + 字段兜底。更多见 `version/MAINTENANCE.md`。
+用户区默认 `%LOCALAPPDATA%\leyao-seed\`（Windows）/ `~/Library/Application Support/leyao-seed`（macOS）/ `$XDG_DATA_HOME/leyao-seed`（Linux），可用 `LEYAO_SEED_HOME`（**必须绝对路径**）覆盖。根路径与三层分区的唯一权威在 `resources/paths.py`；CLI 入口调用 `ensure_userarea()` 显式建目录，库函数不建目录。更多见 `version/MAINTENANCE.md`。

@@ -71,7 +71,7 @@
 > **请求体系独立**：PMS 主机 `https://pms.ysbang.cn`（部分微服务在 `pms.leyopharm.com`），登录走 `数据查询/契约/auth/pms_0登录器.py`、凭证由 `查询引擎/执行器核心.py` 的 `load_cred` 统一加载（CLI：`pms_0登录器.py --reuse` 扫码 / `--status` 校验）；与 SCM 的主机、凭证、请求形态**完全独立**，勿混用。
 > **请求直连**：业务请求直连 PMS 官方主机，按本文 `#### 1. 通用约定` 的请求形态构造；路径与版本以本文接口表为准。
 > **范围说明**：本文只覆盖**商品活动管理**页；**出库统计**见同目录 `pms_d1出库统计PRO.md`，不在本文范围。
-> **路径基准**：`references/…`、`SKILL.md` 相对技能包根；同目录文档用文件名互引（`scmyqs_main.md`、`pms_d板块知识库.md`、`pms_d1出库统计PRO.md`、`pms_d2促销毛利管理.md`）。
+> **路径基准**：`references/…`、`SKILL.md` 相对技能包根；同目录文档用文件名互引（`scmyqs_main.md`、`pms_d1出库统计PRO.md`、`pms_d2促销毛利管理.md`）；业务口径与流程见 `main.md` §4/§5。
 > **账号一律动态取得**：`providerId` 由 PMS 凭证（经 `查询引擎/执行器核心.py` 的 `load_cred` 加载）给出（字符串型），**文档与脚本都不得硬编码具体账号/公司 ID**。
 
 ---

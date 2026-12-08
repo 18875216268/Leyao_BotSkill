@@ -9,8 +9,6 @@
   python task/数据查询/查询引擎/建索引.py --prune          # 清理孤儿（默认 dry-run）
   python task/数据查询/查询引擎/建索引.py --prune --yes    # 真删（先备份）
   python task/数据查询/查询引擎/建索引.py --extract-fields <md>   # 从文档 §5 提取字段 → 字段清单
-  python task/数据查询/查询引擎/建索引.py --from-bi <docId> --page <pageId>  # 从 BI 抓字段（需凭证）
-  python task/数据查询/查询引擎/建索引.py --retranslate    # 用译名表重译 auto 字段
   python task/数据查询/查询引擎/建索引.py --rename-field <key>=<中文> --doc <docId>
   python task/数据查询/查询引擎/建索引.py --rename <旧docId> <新docId>
 """
@@ -64,24 +62,51 @@ SYS_BASE = {
 
 
 def load_words_from_db():
-    """词汇优先从 .db 的 words 表读（迁移后 JSON 已删除）"""
+    """v2.0：从新库 alias/stopword 反推词表（供 索引源.json 持久化，避免全量重建丢词表）。
+
+    新库里：
+      - doc keyword 别名   → alias(type='keyword', target_type='doc')  → doc_keywords
+      - field synonym      → alias(type='synonym', target_type='concept') → field_alias（按规范名聚合）
+      - expand synonym     → alias(type='synonym', target_type='term') → query_expand
+      - stopword 表         → stopwords
+    whole/root 由 重构建库.py 从 concept/alias 重建，不需在此反推。
+    """
     try:
         import sqlite3
         if not P.DB.exists():
             return {}
         con = sqlite3.connect(f"file:{P.DB}?mode=ro", uri=True, timeout=3)
-        rows = con.execute("SELECT kind,k,v FROM words").fetchall()
+        out = {"doc_keywords": {}, "field_alias": {}, "query_expand": {},
+               "stopwords": [], "whole": {}, "root": {}}
+        # whole/root 词表：alias(type=whole/root, target_type=term) → {词根: 中文}
+        for typ, txt, tid in con.execute(
+                "SELECT type, text, target_id FROM alias "
+                "WHERE type IN ('whole','root') AND target_type='term'"):
+            out["whole" if typ == "whole" else "root"][txt] = tid
+        # doc keywords：按 md 路径 stem 聚合（parse_keywords 用 stem 索引；
+        # 不能正则去 d_——子分类文档 id 与 stem 不等，如 d_scm_scmyqs_main 的 stem 是 scmyqs_main）
+        try:
+            stem_by_id = {r[0]: Path(r[1]).stem for r in con.execute("SELECT id, md FROM doc")}
+        except Exception:
+            stem_by_id = {}
+        for tid, txt in con.execute(
+                "SELECT target_id, text FROM alias WHERE type='keyword' AND target_type='doc'"):
+            stem = stem_by_id.get(tid, "")
+            if not stem:   # 空 target 或陈旧 id：跳过，不造空键桶
+                continue
+            out["doc_keywords"].setdefault(stem, []).append(txt)
+        # field alias：按 concept 规范名聚合其 synonym
+        for cname, txt in con.execute(
+                "SELECT co.canonical_name, a.text FROM alias a "
+                "JOIN concept co ON co.id=a.target_id "
+                "WHERE a.type='synonym' AND a.target_type='concept' AND a.text!=co.canonical_name"):
+            out["field_alias"].setdefault(cname, []).append(txt)
+        # expand：target_type='term' 的 synonym，按 target_id 聚合
+        for tid, txt in con.execute(
+                "SELECT target_id, text FROM alias WHERE type='synonym' AND target_type='term'"):
+            out["query_expand"].setdefault(tid, []).append(txt)
+        out["stopwords"] = [r[0] for r in con.execute("SELECT word FROM stopword")]
         con.close()
-        out = {"doc_keywords": {}, "field_alias": {}, "query_expand": {}, "stopwords": []}
-        for kind, k, v in rows:
-            if kind == "doc_kw":
-                out["doc_keywords"][k] = json.loads(v or "[]")
-            elif kind == "field_alias":
-                out["field_alias"][k] = json.loads(v or "[]")
-            elif kind == "expand":
-                out["query_expand"][k] = json.loads(v or "[]")
-            elif kind == "stop":
-                out["stopwords"].append(k)
         return out
     except Exception:
         return {}
@@ -220,20 +245,26 @@ def actions_from_source(exe_path):
 
 
 def scan_executor_actions(exe_path):
-    """读执行器 ACTIONS：优先 AST 直读源码（快两个数量级），异常回落 --list-actions"""
+    """读执行器 ACTIONS（返回 actions, healthy）。
+
+    AST 读到显式 ACTIONS（含空 dict）即视为合法：索引型执行器本就不提供 action。
+    只有 AST 无法解析且 --list-actions 也未正常返回时，才判为读取失败。
+    """
     try:
         acts = actions_from_source(exe_path)
-        if isinstance(acts, dict) and acts:
-            return acts
+        if isinstance(acts, dict):
+            return acts, True
     except Exception:
         pass
     try:
         r = subprocess.run([sys.executable, str(exe_path), "--list-actions"],
                            capture_output=True, timeout=60)
         j = json.loads(r.stdout.decode("utf-8", "replace"))
-        return j.get("actions") or {}
+        if r.returncode == 0 and j.get("ok") is True:
+            return j.get("actions") or {}, True
+        return {}, False
     except Exception:
-        return {}
+        return {}, False
 
 
 def scan_docs(words):
@@ -272,8 +303,6 @@ def scan_docs(words):
         name = strip_prefix(md.stem)
         kws = parse_keywords(text, md.stem, words)
         summary = (site.get("说明") or f"{board} · {name}")[:120]
-        search_text = " ".join([SYS_NAMES.get(syskey, syskey), board, name,
-                                " ".join(kws), summary])
         docs.append({
             "id": doc_id_of(md),
             "system": syskey,
@@ -288,7 +317,6 @@ def scan_docs(words):
             "exe_hash": sha1_of(exe),
             "keywords": kws,
             "summary": summary,
-            "search_text": search_text,
             "extra": {},
         })
     return docs
@@ -634,23 +662,31 @@ def _db_conn(write=False):
 
 
 def load_field_list():
-    """从 .db 读字段，组装成 {docs: {doc: {fields: [...]}}}"""
-    out = {"version": "1.0", "docs": {}}
+    """v2.0：从新库 field JOIN concept 读人工字段清单，组装成 {docs:{doc:{fields:[...]}}}。
+    name_zh 由 field_concept→concept.canonical_name 解析（manual 优先）。"""
+    out = {"version": "2.0", "docs": {}}
     con = _db_conn()
     if con is None:
         return jload(FLD, out)
     try:
-        for r in con.execute("SELECT * FROM fields ORDER BY doc,action,id"):
+        for r in con.execute(
+                "SELECT f.doc, f.action, f.name_en, f.fd_id, f.fd_type, f.role, f.aggr, f.src, "
+                "f.key_stable, f.kind, f.confidence, f.locked, f.deprecated, "
+                "(SELECT co.canonical_name FROM field_concept fc JOIN concept co ON co.id=fc.concept_id "
+                " WHERE fc.field_id=f.id ORDER BY CASE fc.mapping_type WHEN 'manual' THEN 0 ELSE 1 END "
+                " LIMIT 1) AS name_zh, "
+                "(SELECT fc.mapping_type FROM field_concept fc WHERE fc.field_id=f.id "
+                " ORDER BY CASE fc.mapping_type WHEN 'manual' THEN 0 ELSE 1 END LIMIT 1) AS translate "
+                "FROM field f ORDER BY f.doc, f.action, f.id"):
             d = dict(r)
             docs = out["docs"].setdefault(d["doc"], {"fields": [], "source": "db"})
             docs["fields"].append({
-                "action": d["action"], "name_zh": d["name_zh"], "name_en": d["name_en"],
+                "action": d["action"], "name_zh": d["name_zh"] or "", "name_en": d["name_en"],
                 "fd_id": d["fd_id"], "fd_type": d["fd_type"], "role": d["role"],
                 "aggr": d["aggr"], "src": d["src"], "key_stable": bool(d["key_stable"]),
-                "kind": d["kind"], "aliases": json.loads(d["aliases"] or "[]"),
-                "translate": d["translate"], "confidence": d["confidence"],
+                "kind": d["kind"], "aliases": [],
+                "translate": d["translate"] or "auto", "confidence": d["confidence"],
                 "locked": bool(d["locked"]), "deprecated": bool(d["deprecated"]),
-                "search_text": d["search_text"],
             })
     finally:
         con.close()
@@ -658,61 +694,74 @@ def load_field_list():
 
 
 def db_upsert_fields(doc_id, rows):
-    """整篇替换该 doc 的字段（保留 locked 的人工译名）"""
+    """v2.0：整篇替换该 doc 的 field，中文名/别名写入 concept + alias（保留 locked 人工译名）。"""
     con = _db_conn(write=True)
     if con is None:
         return 0
     try:
+        # 旧字段的人工译名（经 concept）与 dynamic_spec
         old = {}
-        for r in con.execute("SELECT name_en,name_zh,aliases,translate,locked,confidence,dyn "
-                             "FROM fields WHERE doc=?", (doc_id,)):
+        for r in con.execute(
+                "SELECT f.id, f.name_en, f.dynamic_spec, "
+                "(SELECT co.canonical_name FROM field_concept fc JOIN concept co ON co.id=fc.concept_id "
+                " WHERE fc.field_id=f.id ORDER BY CASE fc.mapping_type WHEN 'manual' THEN 0 ELSE 1 END "
+                " LIMIT 1) AS zh, "
+                "(SELECT fc.locked FROM field_concept fc WHERE fc.field_id=f.id "
+                " ORDER BY CASE fc.mapping_type WHEN 'manual' THEN 0 ELSE 1 END LIMIT 1) AS locked "
+                "FROM field f WHERE f.doc=?", (doc_id,)):
             old[r["name_en"]] = dict(r)
-        con.execute("DELETE FROM fields WHERE doc=?", (doc_id,))
+        # 级联删除 field_concept（field 有 ON DELETE CASCADE，但显式删更稳）
+        con.execute("DELETE FROM field_concept WHERE field_id IN (SELECT id FROM field WHERE doc=?)",
+                    (doc_id,))
+        con.execute("DELETE FROM field WHERE doc=?", (doc_id,))
         n = 0
-        def _as_list(v):
-            """DB 里 aliases 是 JSON 文本；兼容被二次序列化的历史值。"""
-            if isinstance(v, list):
-                return list(v)
-            if not v:
-                return []
-            s = str(v).strip()
-            for _ in range(3):
-                if not (s.startswith("[") or s.startswith('"')):
-                    break
-                try:
-                    d = json.loads(s)
-                except Exception:
-                    break
-                if isinstance(d, list):
-                    return [str(x) for x in d]
-                s = d if isinstance(d, str) else s
-            return []
+        next_cid = [int((con.execute(
+            "SELECT max(id) FROM concept").fetchone()[0] or "c_0000").replace("c_", "")) + 1]
+
+        def concept_for(zh, en):
+            manual = bool(zh and zh != en)
+            canonical = zh if manual else (en or zh)
+            key = re.sub(r"[\s\u3000]+", "", str(canonical or "")).lower() or "__empty__"
+            row = con.execute("SELECT id FROM concept WHERE "
+                              "lower(replace(replace(canonical_name,' ',''),'　',''))=?", (key,)).fetchone()
+            if row:
+                return row[0]
+            cid = "c_%04d" % next_cid[0]
+            next_cid[0] += 1
+            con.execute("INSERT INTO concept(id,canonical_name,definition,formula,domain,status) "
+                        "VALUES(?,?,?,?,?,?)", (cid, canonical, "", "", "", "active"))
+            con.execute("INSERT INTO alias(text,type,locale,target_type,target_id) "
+                        "VALUES(?,'canonical','zh','concept',?)", (canonical, cid))
+            return cid
 
         for f in rows:
-            prev = old.get(f.get("name_en"))
-            if prev and prev["locked"]:
-                _new = _as_list(f.get("aliases"))
-                _old = _as_list(prev["aliases"])
-                _merged = list(dict.fromkeys(_old + _new))
-                f = {**f, "name_zh": prev["name_zh"], "aliases": _merged,
-                     "translate": "manual", "locked": 1, "confidence": "high"}
-            # dyn（动态翻译来源）只要历史有值就保留，不要求 locked
-            if prev and prev.get("dyn"):
-                f = {**f, "dyn": prev["dyn"]}
+            key_en = f.get("name_en", "")
+            prev = old.get(key_en)
+            zh = f.get("name_zh", "")
+            locked = bool(f.get("locked"))
+            if prev and prev.get("locked"):
+                zh = prev["zh"] or zh
+                locked = True
+            en = key_en or f.get("fd_id", "")
+            cid = concept_for(zh, en)
+            cur = con.execute(
+                "INSERT INTO field(doc,action,name_en,fd_id,fd_type,role,aggr,src,kind,"
+                "key_stable,deprecated,confidence,locked,dynamic_spec) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (doc_id, f.get("action", "query"), key_en, f.get("fd_id", ""),
+                 f.get("fd_type", ""), f.get("role", ""), f.get("aggr", ""), f.get("src", ""),
+                 f.get("kind", "response"), int(bool(f.get("key_stable", True))),
+                 int(bool(f.get("deprecated", False))), f.get("confidence", ""),
+                 int(locked), (f.get("dyn") or (prev or {}).get("dynamic_spec"))))
+            fid = cur.lastrowid
             con.execute(
-                "INSERT INTO fields(doc,action,name_zh,name_en,fd_id,fd_type,role,aggr,src,"
-                "key_stable,kind,aliases,translate,confidence,locked,deprecated,search_text,dyn) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (doc_id, f.get("action", "query"), f.get("name_zh", ""), f.get("name_en", ""),
-                 f.get("fd_id", ""), f.get("fd_type", ""), f.get("role", ""), f.get("aggr", ""),
-                 f.get("src", ""), int(bool(f.get("key_stable", True))), f.get("kind", "response"),
-                 json.dumps(f.get("aliases") or [], ensure_ascii=False), f.get("translate", ""),
-                 f.get("confidence", ""), int(bool(f.get("locked"))), int(bool(f.get("deprecated"))),
-                 f.get("search_text", ""), f.get("dyn")))
+                "INSERT OR IGNORE INTO field_concept(field_id,concept_id,mapping_type,confidence,locked) "
+                "VALUES(?,?,?,?,?)",
+                (fid, cid, "manual" if zh and zh != en else "auto", f.get("confidence", ""), int(locked)))
+            for a in (f.get("aliases") or []):
+                con.execute("INSERT OR IGNORE INTO alias(text,type,locale,target_type,target_id) "
+                            "VALUES(?,'synonym','zh','concept',?)", (a, cid))
             n += 1
-        # 同步 cards.nfield
-        con.execute("UPDATE cards SET nfield=(SELECT count(*) FROM fields WHERE doc=? AND action=cards.action "
-                    "AND deprecated=0) WHERE doc=?", (doc_id, doc_id))
         con.commit()
         return n
     finally:
@@ -744,143 +793,11 @@ def resolve_doc_path(arg):
     return None
 
 
-# ---------- BI 卡片配置抓取（--from-bi） ----------
-
 def _executor_of(md_path):
-    """references/<板块>/<文档>.md → scripts/<板块>/<文档>执行器.py"""
+    """契约文档 → 对应执行器路径（references/<板块>/<文档>.md → scripts/<板块>/<文档>执行器.py）。
+    通用映射，供 --extract-fields 从源码读 action。"""
     rel = md_path.relative_to(REFS)
     return ROOT / "scripts" / rel.parent / (md_path.stem + "执行器.py")
-
-
-def _exec_get(exe, path, out_file, timeout=40):
-    """用执行器发 GET（复用其鉴权/UA/错误处理，避免重复实现请求头）
-
-    --out 落盘的是 {status, content_type, bytes, json}，这里取其中的 json 正文。
-    """
-    try:
-        subprocess.run([sys.executable, str(exe), "--method", "GET", "--path", path,
-                        "--no-auto-login", "--timeout", str(timeout),
-                        "--out", str(out_file)],
-                       capture_output=True, timeout=timeout + 40)
-        d = json.loads(Path(out_file).read_text(encoding="utf-8"))
-        body = d.get("json") if isinstance(d, dict) and "json" in d else d
-        if isinstance(body, dict) and body.get("result") == "fail":
-            return None, "BI_FAIL:" + str(body.get("error", {}).get("message"))[:40]
-        return body, ""
-    except Exception as e:
-        return None, type(e).__name__ + ":" + str(e)[:60]
-
-
-def _fields_of_card(cd, cfg):
-    """从卡片配置解析维度/指标：response.content.meta.chartMain.zoneData"""
-    body = cfg.get("response") or cfg.get("content") or {}
-    content = body.get("content") or {}
-    z = ((content.get("meta") or {}).get("chartMain") or {}).get("zoneData") or {}
-    out, seen = [], set()
-    for slot in ("row", "column", "metric"):
-        for f in (z.get(slot) or []):
-            fd = (f.get("fdId") or "").strip()
-            if not fd or fd in seen:
-                continue
-            seen.add(fd)
-            mt = (f.get("metaType") or "").upper()
-            role = "指标" if mt == "METRIC" else ("维度" if mt == "DIM" else ("指标" if slot == "metric" else "维度"))
-            nm = re.sub(r"\s+", " ", str(f.get("name") or fd)).strip()
-            out.append({
-                "action": cd, "name_zh": nm, "name_en": nm, "fd_id": fd,
-                "fd_type": f.get("fdType") or "STRING", "role": role,
-                "aggr": f.get("aggrType") or "", "src": "卡片计算",
-                "key_stable": True, "kind": "response", "aliases": [],
-                "translate": "manual", "confidence": "high",
-                "locked": False, "deprecated": False,
-            })
-    return out
-
-
-def _extract_cdids(md_text):
-    """只认明确标注 cdId 的，避免把 fdId/dsId 混进来"""
-    ids = set()
-    for m in re.finditer(r'"cdId"\s*:\s*"([a-z][0-9a-f]{20,23})"', md_text):
-        ids.add(m.group(1))
-    for line in md_text.splitlines():
-        if line.strip().startswith("|") and "cdId" in line:
-            for c in line.strip().strip("|").split("|"):
-                c = c.strip().strip("`")
-                if re.fullmatch(r"[a-z][0-9a-f]{20,23}", c):
-                    ids.add(c)
-    return sorted(ids)
-
-
-def cmd_from_bi(doc_arg, page_id=None, dry=False):
-    """从观远 BI 卡片配置抓字段 → 合并进 .db（文档筛选表优先）
-
-    请求全部经该文档的执行器发出，鉴权/UA/错误处理复用核心，不重复实现。
-    """
-    md = resolve_doc_path(doc_arg)
-    if md is None:
-        return out_err("FILE_NOT_FOUND", "找不到文档: " + str(doc_arg))
-    exe = _executor_of(md)
-    if not exe.exists():
-        return out_err("EXECUTOR_MISSING", "缺少执行器: " + str(exe.relative_to(ROOT)))
-    did = doc_id_of(md)
-    text = md.read_text(encoding="utf-8", errors="ignore")
-
-    _acts = list((d.get('actions') or {}).keys()) if isinstance(d, dict) else []
-    base = (extract_fields_zh_en(text, _acts)
-            or extract_fields_generic(text) or extract_fields_bi(text)
-            or extract_fields_rest(text))
-    by_fd = {f["fd_id"]: f for f in base if f.get("fd_id")}
-
-    import tempfile
-    tmpdir = Path(tempfile.mkdtemp(prefix="bi_cards_"))
-    failed, cdids = [], []
-
-    # 页面优先：一次拿该页全部卡片
-    if page_id:
-        page, err = _exec_get(exe, "/api/page/" + page_id, tmpdir / "page.json")
-        if err:
-            failed.append({"page": page_id, "err": err})
-        else:
-            body = (page or {}).get("response") or (page or {}).get("content") or {}
-            cdids = [c["cdId"] for c in (body.get("cards") or []) if c.get("cdId")]
-    if not cdids:
-        cdids = _extract_cdids(text)
-    if not cdids:
-        return out_err("NO_CDID_FOUND", "文档里没有明确的 cdId，且 --page 无效", doc=did)
-
-    added, merged = 0, []
-    for i, cd in enumerate(cdids):
-        cfg, err = _exec_get(exe, "/api/card/" + cd, tmpdir / ("c%d.json" % i))
-        if err or not cfg:
-            failed.append({"cd": cd, "err": err})
-            continue
-        for f in _fields_of_card(cd, cfg):
-            if f["fd_id"] in by_fd:
-                prev = by_fd[f["fd_id"]]
-                prev.setdefault("cards", []).append(cd)
-                if prev not in merged:
-                    merged.append(prev)
-            else:
-                f["cards"] = [cd]
-                merged.append(f)
-                by_fd[f["fd_id"]] = f
-                added += 1
-    in_merged = {f.get("fd_id") for f in merged}
-    for fd, f in by_fd.items():
-        if fd not in in_merged:
-            merged.append(f)
-
-    import shutil as _sh
-    _sh.rmtree(tmpdir, ignore_errors=True)
-
-    if dry:
-        return out({"ok": True, "doc": did, "dry_run": True, "cdids": len(cdids),
-                    "from_doc": len(base), "from_bi_added": added,
-                    "total": len(merged), "failed": failed[:5]})
-
-    n = db_upsert_fields(did, merged)
-    return out({"ok": True, "doc": did, "cdids": len(cdids), "from_doc": len(base),
-                "from_bi_added": added, "written": n, "failed": failed[:5]})
 
 
 def cmd_extract_fields(md_rel, tr, fl):
@@ -974,24 +891,9 @@ def cmd_extract_fields(md_rel, tr, fl):
     return 0
 
 
-def cmd_retranslate(tr, fl):
-    con = _db_conn(write=True)
-    if con is None:
-        return out_err("DB_MISSING", "先 初始化.py --restore")
-    n = 0
-    rows = con.execute("SELECT id,name_en FROM fields WHERE locked=0 AND translate='auto' "
-                       "AND key_stable=0 AND deprecated=0").fetchall()
-    for r in rows:
-        zh, hit, tot = translate_one(r["name_en"], tr)
-        con.execute("UPDATE fields SET name_zh=?, confidence=? WHERE id=?",
-                    (zh, "high" if hit == tot else "low", r["id"]))
-        n += 1
-    con.commit(); con.close()
-    print(json.dumps({"ok": True, "retranslated": n}, ensure_ascii=False))
-    return 0
-
 
 def cmd_rename_field(spec, doc_hint, fl):
+    """v2.0：改 concept.canonical_name（manual 锁定），旧名转 alias.synonym。"""
     if "=" not in spec:
         print(json.dumps({"ok": False, "error": "BAD_SET", "hint": "格式 key=中文"}, ensure_ascii=False))
         return 2
@@ -999,40 +901,41 @@ def cmd_rename_field(spec, doc_hint, fl):
     con = _db_conn(write=True)
     if con is None:
         return out_err("DB_MISSING", "先 初始化.py --restore")
-    sql = "SELECT id,name_zh,aliases FROM fields WHERE (name_en=? OR fd_id=?)"
+    sql = ("SELECT fc.concept_id, co.canonical_name FROM field_concept fc "
+           "JOIN field f ON f.id=fc.field_id JOIN concept co ON co.id=fc.concept_id "
+           "WHERE (f.name_en=? OR f.fd_id=?) AND fc.mapping_type='manual'")
     args = [key, key]
     if doc_hint:
-        sql += " AND doc LIKE ?"
+        sql += " AND f.doc LIKE ?"
         args.append(f"%{doc_hint}%")
-    hits = 0
+    seen, hits = set(), 0
     for r in con.execute(sql, args).fetchall():
-        aliases = json.loads(r["aliases"] or "[]")
-        old = r["name_zh"] or ""
-        if old and old != zh and old not in aliases:
-            aliases = (aliases + [old])[:8]
-        con.execute("UPDATE fields SET name_zh=?, aliases=?, translate='manual', locked=1, "
-                    "confidence='high' WHERE id=?",
-                    (zh, json.dumps(aliases, ensure_ascii=False), r["id"]))
+        cid, old = r["concept_id"], r["canonical_name"] or ""
+        if cid in seen:
+            continue
+        seen.add(cid)
+        if old and old != zh:
+            con.execute("INSERT OR IGNORE INTO alias(text,type,locale,target_type,target_id) "
+                        "VALUES(?,'synonym','zh','concept',?)", (old, cid))
+        con.execute("UPDATE concept SET canonical_name=? WHERE id=?", (zh, cid))
+        con.execute("UPDATE field_concept SET locked=1 WHERE concept_id=?", (cid,))
         hits += 1
     con.commit(); con.close()
-    print(json.dumps({"ok": hits > 0, "renamed": hits, "key": key, "name_zh": zh}, ensure_ascii=False))
+    print(json.dumps({"ok": hits > 0, "renamed": hits, "key": key, "canonical_name": zh}, ensure_ascii=False))
     return 0 if hits else 3
 
 
 # ---------- 组装索引源 ----------
 
 def _load_dyn_map():
-    """从 DB 读 (doc, name_en) -> dyn 映射，用于 build 时回填。"""
+    """v2.0：从新库 field.dynamic_spec 读 (doc, name_en) -> dyn 映射，用于 build 回填。"""
     con = _db_conn(write=False)
     if con is None:
         return {}
     try:
-        cols = {r[1] for r in con.execute("PRAGMA table_info(fields)")}
-        if "dyn" not in cols:
-            return {}
-        return {(r["doc"], r["name_en"]): r["dyn"]
-                for r in con.execute("SELECT doc,name_en,dyn FROM fields "
-                                     "WHERE dyn IS NOT NULL AND dyn!=''")}
+        return {(r["doc"], r["name_en"]): r["dynamic_spec"]
+                for r in con.execute("SELECT doc,name_en,dynamic_spec FROM field "
+                                     "WHERE dynamic_spec IS NOT NULL AND dynamic_spec!=''")}
     except Exception:
         return {}
     finally:
@@ -1056,9 +959,9 @@ def build_index(only_doc=None, write=True):
     warnings = []
     for d in docs:
         exe_path = ROOT / d["exe"]
-        acts = scan_executor_actions(exe_path)
-        if not acts:
-            warnings.append(f"{d['id']}: 执行器 --list-actions 无返回")
+        acts, acts_ok = scan_executor_actions(exe_path)
+        if not acts_ok:
+            warnings.append(f"{d['id']}: 执行器 ACTIONS 读取失败")
         # cards
         fld_doc = (fl.get("docs") or {}).get(d["id"]) or {}
         per_action = {}
@@ -1075,7 +978,6 @@ def build_index(only_doc=None, write=True):
                 "name": cname,
                 "group": "", "cd_id": acts[act].get("cdId", "") or acts[act].get("cd_id", ""),
                 "nfield": len(fs),
-                "search_text": f"{cname} {act} {d['name']} {d['board']}",
             })
         # fields
         for f in fld_doc.get("fields", []):
@@ -1100,8 +1002,6 @@ def build_index(only_doc=None, write=True):
                 "confidence": f.get("confidence") or "high",
                 "locked": bool(f.get("locked")),
                 "deprecated": bool(f.get("deprecated")),
-                "search_text": " ".join([f.get("name_zh") or "", f.get("name_en") or "",
-                                         " ".join(f.get("aliases") or []), d["name"], d["board"]]),
             })
     systems = []
     used = {d["system"] for d in docs}
@@ -1114,7 +1014,7 @@ def build_index(only_doc=None, write=True):
     idx = {
         "schema": SCHEMA, "format": FORMAT,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S+08:00"),
-        "generated_from": "references/**/*.md + scripts/**/*执行器.py + 索引.db(fields)",
+        "generated_from": "references/**/*.md + scripts/**/*执行器.py + 索引.db(alias/concept)",
         "counts": {"systems": len(systems), "docs": len(docs),
                    "cards": len(cards), "fields": len(fields)},
         "systems": systems, "docs": docs, "cards": cards, "fields": fields,
@@ -1125,14 +1025,22 @@ def build_index(only_doc=None, write=True):
             shutil.copy(IDX, BACKUP / f"索引源-{time.strftime('%Y%m%d-%H%M%S')}.json")
             for old in sorted(BACKUP.glob("索引源-*.json"))[:-3]:
                 old.unlink()
-        # words 是长期资产：一并写进 JSON，确保 .db 被删也能恢复
-        try:
-            import sqlite3 as _sq
-            _wc = _sq.connect(f"file:{P.DB}?mode=ro", uri=True, timeout=3)
-            idx["words"] = [list(r) for r in _wc.execute("SELECT kind,k,v FROM words").fetchall()]
-            _wc.close()
-        except Exception:
-            idx.setdefault("words", [])
+        # words 是长期资产：从新库 alias/stopword 反推的词表字典 → six-kind 数组
+        # 格式与 重构建库.py 期望的 [kind,k,v] 一致，确保全量重建不丢词表
+        wl = []
+        for doc_stem, arr in (words.get("doc_keywords") or {}).items():
+            wl.append(["doc_kw", doc_stem, json.dumps(arr, ensure_ascii=False)])
+        for cname, arr in (words.get("field_alias") or {}).items():
+            wl.append(["field_alias", cname, json.dumps(arr, ensure_ascii=False)])
+        for root, arr in (words.get("query_expand") or {}).items():
+            wl.append(["expand", root, json.dumps(arr, ensure_ascii=False)])
+        for root, cn in (words.get("whole") or {}).items():
+            wl.append(["whole", root, cn])
+        for root, cn in (words.get("root") or {}).items():
+            wl.append(["root", root, cn])
+        for w in (words.get("stopwords") or []):
+            wl.append(["stop", w, ""])
+        idx["words"] = wl
         jdump(IDX, idx)
     if warnings:
         print(json.dumps({"warnings": warnings[:5]}, ensure_ascii=False))
@@ -1224,56 +1132,6 @@ def cmd_rename(old, new):
 
 
 
-def build_id_types(con):
-    """标识符字典：system+doc+name+kind 四列联合唯一；整行相同才去重，其余统统新增。
-
-    数据来源（全部从已建好的表读，零外部依赖）：
-      fields  → response_field
-      执行器  → request_param / auth_token / card_id
-      cards   → card_id（若有 cd_id）
-    """
-    import re as _re
-    idp = _re.compile(r"^[a-zA-Z][\w]*(Id|ID|Key|Token|slug|Flag)$")
-    auth = {"cmsToken", "uIdToken", "uIdToken.sig", "ysbang_adminToken",
-            "ysbang_adminremember", "PHPSESSID", "rcfp", "token", "token_sy", "token_hp"}
-    docmap = {r[0]: r[1] for r in con.execute("SELECT id, system FROM docs")}
-    rows = set()
-    # A. 响应字段
-    for doc, en, zh in con.execute("SELECT doc, name_en, name_zh FROM fields"):
-        en = str(en or "")
-        if en and idp.match(en) and doc in docmap:
-            rows.add((docmap[doc], doc, en, "response_field", str(zh or "")))
-    # B. 执行器 defaults + path 里的 cdId
-    for exe in sorted((Y / "scripts").rglob("*执行器.py")):
-        stem = exe.stem.replace("执行器", "")
-        docid = next((d for d in docmap if d.endswith(stem)), None)
-        if not docid:
-            continue
-        try:
-            acts = json.loads(subprocess.run([sys.executable, str(exe), "--list-actions"],
-                                             capture_output=True, timeout=60).stdout.decode("utf-8")).get("actions", {})
-        except Exception:
-            continue
-        for act in acts.values():
-            for pn in (act.get("defaults") or {}):
-                if idp.match(str(pn)):
-                    k = "auth_token" if pn in auth else "request_param"
-                    rows.add((docmap[docid], docid, str(pn), k, ""))
-            m = _re.search(r"/api/card/([A-Za-z0-9]+)/data", str(act.get("path", "")))
-            if m:
-                rows.add((docmap[docid], docid, "cdId", "card_id", m.group(1)))
-    # C. cards.cd_id（若已填）
-    for doc, cd in con.execute("SELECT doc, cd_id FROM cards WHERE cd_id IS NOT NULL AND cd_id!=''"):
-        if doc in docmap:
-            rows.add((docmap[doc], doc, "cdId", "card_id", str(cd)))
-    con.executemany(
-        "INSERT OR IGNORE INTO id_types(system,doc,name,kind,meaning,example) VALUES(?,?,?,?,?,?)",
-        [(a, b, c, d, e, "") for a, b, c, d, e in rows])
-    con.commit()
-    return len(rows)
-
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description="建立索引源")
     ap.add_argument("--doc", help="只重建某份（id/名称/子串）")
@@ -1282,9 +1140,6 @@ def main(argv=None):
     ap.add_argument("--prune", action="store_true")
     ap.add_argument("--yes", action="store_true")
     ap.add_argument("--extract-fields", metavar="MD")
-    ap.add_argument("--from-bi", metavar="DOCID")
-    ap.add_argument("--page", metavar="PAGEID")
-    ap.add_argument("--retranslate", action="store_true")
     ap.add_argument("--rename-field", metavar="KEY=中文")
     ap.add_argument("--rename", nargs=2, metavar=("OLD", "NEW"))
     ap.add_argument("--dry-run", action="store_true")
@@ -1298,10 +1153,6 @@ def main(argv=None):
         return cmd_prune(a.yes)
     if a.extract_fields:
         return cmd_extract_fields(a.extract_fields, jload(TRANS, {}), load_field_list())
-    if a.from_bi:
-        return cmd_from_bi(a.from_bi, a.page, a.dry_run)
-    if a.retranslate:
-        return cmd_retranslate(jload(TRANS, {}), load_field_list())
     if a.rename_field:
         return cmd_rename_field(a.rename_field, a.doc, load_field_list())
     if a.rename:

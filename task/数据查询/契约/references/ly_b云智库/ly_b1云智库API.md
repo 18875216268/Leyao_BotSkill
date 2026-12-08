@@ -284,7 +284,7 @@ sortType=desc / direction=desc / sort_field=add_time
 | 字段数量 | 30 个，**全站共用一套**（不是每板块一套） |
 | 字段语义 | 平台元数据（id/slug/seo_*/cover），**非业务指标**（无金额/数量/维度） |
 | 检索需求 | 用户问「出库流程」→ 用 `search`/`category_tree`，不会问「slug 字段在哪」 |
-| **结论** | **不入 `fields` 表**（文档 §5.1 写全即可）；`docs`/`cards` 照常入库供路由 |
+| **结论** | **不入 `fields` 表**（文档 §5.1 写全即可）；`docs`/`cards` 照常入库，供 L3 语义注册 |
 
 ### 5.3 错误/状态码
 

@@ -1,6 +1,6 @@
 {
   "name": "leyao-botskill",
-  "version": "2.9.0",
+  "version": "3.1.2",
   "description": "乐药业务智能技能：原生 BM25 内核 + 五层架构（L1 入口 / L2 任务处理 / L3 自我进化 / L4 资源协调 / L5 版本维护）+ 取数核心层与扩展后备层能力分级——取数覆盖出库金额/成本优势率/客户欠款/促销毛利/SCM/PMS/BI 口径查询与系统操作，扩展覆盖复盘汇报/目标拆解/HTML 汇报/思维模型/公共技能清单，零依赖零 Docker",
   "layers": [
     {
@@ -11,7 +11,7 @@
     {
       "id": "entry-refs",
       "path": "references/",
-      "role": "L1 入口层的按需参考文档（commands / data-boundary / update-guide / credentials / os-model），由 SKILL.md 路由表指引，不进召回库"
+      "role": "L1 入口层的按需参考文档（commands / data-boundary / credentials / os-model），由 SKILL.md 路由表指引，不进召回库"
     },
     {
       "id": "task",
