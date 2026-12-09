@@ -299,7 +299,13 @@ else:
 2. 前端显示密码后 **30 秒自动打码**为 `********`（防偷窥，非解密）。
 3. 紧接着 `POST /pms-main/merpUser/updatePasswordNum/v7220`，body `{id:<任务id>}` → 记查看次数（写操作，需授权）。
 
-**导出解密边界**：前端**无任何解密代码**（全 chunks 无 `decrypt/CryptoJS/AES`）。实测下载包为标准 zip，内含 1 个 **ZipCrypto 加密的 xlsx**（`flag_bits&0x1=1`，如 `补货模板合并_YYYYMMDD.xlsx`）；`getExportPassword` 返回的密码即该 xlsx 的解压密码，由用户在 Excel/WPS 打开时输入。**执行器只负责取密码与下载直链，不做、也不能代理解密**。密码明文不写文档。
+**导出包加密格式**（实测）：前端**无解密代码**（全 chunks 无 `decrypt/CryptoJS/AES`），下载包为标准 zip，内含 1 个 **ZipCrypto 加密的 xlsx**（`flag_bits&0x1=1`、`compress_type=8`、无 AES extra field，如 `补货模板合并_YYYYMMDD.xlsx`）。`getExportPassword` 返回的密码即该 xlsx 的解压密码。**注意：前端不做 ≠ 技术不能做**——ZipCrypto 是 PKZIP 标准算法，Python 标准库 `zipfile` 原生支持（`zipfile.ZipFile.open(info, pwd=...)`），无需第三方库。
+
+**执行器完整解密链路**（`--export-follow` 默认开启）：导出 → 轮询任务到 `fileStatus=1` → `getExportPassword` 取密码 → 下载直链 → 探测加密类型 → ZipCrypto 解密 → openpyxl 校验行数/列数 → 落盘 `*.decrypted.xlsx`。任一步失败不丢原始下载包，且错误码区分 `PASSWORD_REQUIRED/BAD_PASSWORD/AES_ZIP_NEEDS_PYZIPPER`。实测：7.9MB zip → 8.6MB xlsx（43194 行 × 38 列），与页面计数一致。
+
+**公共解密模块**（单一权威）：`task/数据查询/查询引擎/文件解密.py`，agent 与所有执行器共用，提供 `detect/decrypt_zipcrypto/decrypt_ooxml/decrypt_blob/verify_xlsx/process`。支持四类：未加密、ZipCrypto（标准库）、OOXML 文档级加密（msoffcrypto 可选依赖）、WinZip AES（需 pyzipper，缺失时明确报错而非静默失败）。执行器核心 `执行器核心.py` 的 `process_export_blob` 已委托该模块，不再各自实现解密。
+
+**边界与红线**：原始 zip 始终落盘作为保全；`decrypted.xlsx` 另存；**密码不落盘、不写文档、不进日志**；`getExportPassword` 服务端记查看次数（前端另调 `updatePasswordNum` 写操作，需授权），执行器取密码属读取，是否触发记次以服务端实现为准；下载链接含账号信息只在运行时内存，不入产物文件名。
 
 > 注意：任务 `fileName`/`url` 中可能含操作者账号信息，属动态账号数据；文档只记结构，不落具体账号字符串。
 

@@ -345,9 +345,10 @@ def task_state(item):
     if value is None:
         return "UNKNOWN"
     text = str(value).upper()
-    if text in ("1", "FINISHED", "SUCCESS", "DONE", "COMPLETED", "已过期"):
+    if text in ("1", "FINISHED", "SUCCESS", "DONE", "COMPLETED", "已完成"):
         return "FINISHED"
-    if text in ("2", "3", "4", "FAILED", "FAIL", "DELETED", "EXPIRED", "CANCELLED"):
+    if text in ("2", "3", "4", "FAILED", "FAIL", "DELETED", "EXPIRED", "CANCELLED",
+                "已过期", "已删除", "导出失败"):
         return "FAILED"
     return "PENDING"
 
@@ -376,73 +377,30 @@ def download_bytes(url: str, cred: dict, timeout: int):
         return raw, response.headers.get("content-disposition", "")
 
 
+def _decrypt_module():
+    """加载公共解密模块（单一权威：解密逻辑只在 文件解密.py 实现）。"""
+    mod_path = Path(__file__).resolve().parent / "文件解密.py"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("文件解密", mod_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def decrypt_office_bytes(raw: bytes, password: str | None):
+    """兼容包装：仅 OOXML 文档级加密返回明文；ZipCrypto 请用 process_export_blob。"""
     if not password:
         return None
-    try:
-        import msoffcrypto
-        office = msoffcrypto.OfficeFile(io.BytesIO(raw))
-        office.load_key(password=password)
-        plain = io.BytesIO()
-        office.decrypt(plain)
-        return plain.getvalue()
-    except Exception:
-        return None
+    return _decrypt_module().decrypt_ooxml(raw, password).get("data")
 
 
 def verify_xlsx(raw: bytes):
-    try:
-        import openpyxl
-        wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
-        ws = wb[wb.sheetnames[0]]
-        return {"sheet": ws.title, "rows": ws.max_row, "cols": ws.max_column}
-    except Exception:
-        return None
+    return _decrypt_module().verify_xlsx(raw)
 
 
 def process_export_blob(raw: bytes, out_dir: Path, base_name: str, password: str | None):
-    out_dir.mkdir(parents=True, exist_ok=True)
-    result = {"files": [], "sha256": hashlib.sha256(raw).hexdigest()}
-    main_path = out_dir / safe_filename(base_name)
-    main_path.write_bytes(raw)
-    result["files"].append({"path": str(main_path), "role": "downloaded"})
-
-    blobs = []
-    import zipfile
-    if zipfile.is_zipfile(io.BytesIO(raw)):
-        import zipfile
-        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
-            for info in zf.infolist():
-                if info.is_dir():
-                    continue
-                name = safe_filename(info.filename)
-                data = zf.read(info)
-                path = out_dir / name
-                path.write_bytes(data)
-                item = {"path": str(path), "role": "unzipped"}
-                if name.lower().endswith((".xlsx", ".xlsm")):
-                    plain = decrypt_office_bytes(data, password)
-                    if plain:
-                        dec_path = out_dir / (name.rsplit(".", 1)[0] + ".decrypted.xlsx")
-                        dec_path.write_bytes(plain)
-                        item["decrypted"] = str(dec_path)
-                        item["xlsx"] = verify_xlsx(plain)
-                    else:
-                        item["xlsx"] = verify_xlsx(data)
-                blobs.append(item)
-        result["files"].extend(blobs)
-    else:
-        item = result["files"][0]
-        if base_name.lower().endswith((".xlsx", ".xlsm")):
-            plain = decrypt_office_bytes(raw, password)
-            if plain:
-                dec_path = out_dir / (base_name.rsplit(".", 1)[0] + ".decrypted.xlsx")
-                dec_path.write_bytes(plain)
-                item["decrypted"] = str(dec_path)
-                item["xlsx"] = verify_xlsx(plain)
-            else:
-                item["xlsx"] = verify_xlsx(raw)
-    return result
+    """委托公共解密模块完成下载包落盘 → 加密探测 → 解密 → xlsx 校验。"""
+    return _decrypt_module().process(raw, out_dir, base_name, password)
 
 
 def follow_export(spec: dict, action: str, out: dict, cred: dict, system: str, login_path: Path, export_dir: Path | None, timeout: int, poll_timeout: int, interval: int):
