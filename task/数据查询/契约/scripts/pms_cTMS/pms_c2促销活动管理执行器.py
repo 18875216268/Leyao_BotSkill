@@ -108,7 +108,27 @@ ACTIONS = {'list': {'method': 'POST',
  'selectable_expenses': {'method': 'POST',
                          'path': '/operation-service/promotion-activity/list-selectable-expenses/v100',
                          'content_type': 'json'},
- 'expense_page': {'method': 'POST', 'path': '/operation-service/promotion-expense/page/v100', 'content_type': 'json'}}
+ 'expense_page': {'method': 'POST', 'path': '/operation-service/promotion-expense/page/v100', 'content_type': 'json'},
+ 'label_list': {'method': 'POST',
+                'path': '/operation-service/customerLabel/labelList/v100',
+                'content_type': 'json',
+                'source': 'pms_c2促销活动管理.md（实测 2026-12-09：client圈选-自定义标签候选，与 c1 同源）'},
+ 'by_goods': {'method': 'POST',
+              'path': '/operation-service/promotion-activity/campaign-detail-page-by-goods/v100',
+              'content_type': 'json',
+              'source': 'pms_c2促销活动管理.md（实测 2026-12-09：按商品活动明细）'},
+ 'import_campaigns_template': {'method': 'POST',
+                               'path': '/operation-service/promotion-activity/import-campaigns-template/v100',
+                               'content_type': 'json',
+                               'source': 'pms_c2促销活动管理.md（实测 2026-12-09：按活动导入模板，返回 xlsx）'},
+ 'import_blacklist_template': {'method': 'POST',
+                               'path': '/operation-service/promotion-activity/import-blacklist-template/v100',
+                               'content_type': 'json',
+                               'source': 'pms_c2促销活动管理.md（实测 2026-12-09：活动黑名单模板，返回 xlsx）'},
+ 'multi_company_import_template': {'method': 'POST',
+                                   'path': '/operation-service/promotion-activity/multi-company-import-template/v100',
+                                   'content_type': 'json',
+                                   'source': 'pms_c2促销活动管理.md（实测 2026-12-09：多公司导入模板，返回 xlsx）'}}
 
 if __name__=="__main__":
     raise SystemExit(main({

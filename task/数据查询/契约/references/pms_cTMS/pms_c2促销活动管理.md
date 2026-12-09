@@ -354,6 +354,25 @@
 - 响应：`{success,message,fileUrl,totalPromotionAmount,campaignRows[],goodsRows[],platformExcelResult:{rightCount,errorCount,data:[[ID,金额,单客上限,促销上限,失败原因]],header,filename}}`。
 - 实测补贴参数（用户指定）：**单盒补贴金额 0.01、单客补贴数量上限 1、促销数量上限 1000**；BI 选品条件：业务类型"普通"(BI)=普品、广东省有销售、ERP编码不含"-"。
 
+##### 5.5 前端实测补记（2026-12-09，真实凭证 + 真实创建/结束）
+> 手段：前端 bundle 逆向 + 真实 HTTP 直调（刘蕊成/LY110419，公司3364，费用1993）。所有结论有返回码，非推断。
+
+**① 客户圈选-自定义标签候选接口**（新增界面"自定义标签"下拉）：
+`POST /operation-service/customerLabel/labelList/v100`，body 只需 token/buildTime → `data.list[]`（实测 33 个标签，如 id=1983"12月爆破城市标签"）。与 c1 同源；创建时 `userType=2` + `customerLabelIds:[id]` 实测 `40001` 成功。**执行器 action：`label_list`**。
+
+**② 按商品活动明细接口**：
+`POST /operation-service/promotion-activity/campaign-detail-page-by-goods/v100`，body `{activityId, providerId, erpCode}` → 商品行明细。**执行器 action：`by_goods`**。
+（注：`campaign-detail-page-by-activity` 仅"按活动配置"活动可用，按商品活动报 `41007 当前活动非按活动配置`。）
+
+**③ 模板下载（4 类，均返回 xlsx 文件流）**：
+`import-goods-template` / `import-campaigns-template` / `import-blacklist-template` / `multi-company-import-template`（均 `/operation-service/promotion-activity/<name>/v100`）实测 200 + `application/vnd.ms-excel`。**执行器 action：`import_goods_template` / `import_campaigns_template` / `import_blacklist_template` / `multi_company_import_template`**。
+
+**④ 新增活动必填项实测教训**：
+只给 `businessType/providerId/expenseId/goodsItems` 会报 `40004 促销活动类型不能为空,可用金额不能为空` → 必须显式给 `activityScopeType`（1按商品/2按活动ID）和 `availableAmount`（费用可用额，可用 `prepare-expense` 预填取）。补齐后若商品不在费用绑定范围报 `40012` → **goodsItems.erpCode 必须是该费用 `prepare-expense` 返回的 `expenseGoodsRows[].erpCode`**（如费用1993只绑定 `SP0023995D-9` 归芍地黄丸，不能用其它商品）。
+- 时间跨度：费用1993有效期 12-07~12-31，活动 `startTime/endTime` 须落在其内。
+
+**⑤ 端到端闭环实测**：创建（`add` `40001`）→ 查列表（`page` 过滤 `activityName=ai测试`）→ 详情（`detail` 得 `editable/canEnd`）→ 结束（`finish` `40001`）→ 复查 `canEnd=false/editable=false`。**注意**：`update/v100` 实测 404（该端点不存在），活动"编辑"不走独立 update 接口，勿臆造。
+
 ---
 
 
