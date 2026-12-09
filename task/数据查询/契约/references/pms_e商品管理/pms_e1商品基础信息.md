@@ -79,24 +79,31 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 品种负责人 | `uid` | 空 | `getChildrenValidUser/v7160`，`userType=contactor` |
 | 运营负责人 | `operatorId` | 空 | 同上，`userType=operator` |
 | 厂牌项目经理 | `bpManager` | 空 | `bpManagerChooseList/v15120` |
-| 引入人 | `introducerId` | 空 | 源码字段名，字典未证实 |
-| 药师帮ID | `drugId` | 文本 | — |
-| 商品 | `drugKeyword` | 名称/编码 | — |
-| 厂家 | `factory` | 远程 | `searchFactory/v370` |
-| SPU编码 | `spuCode` | 远程/文本 | — |
-| 厂牌营销方 | `enterprise` | 远程/文本 | — |
-| 批准文号 | `approval` | 文本 | — |
-| 业务标签 | `busiFlag[0..6]` | 默认全选 `1..7` | 首推自动补 `6` |
-| 结算标签 | `settleFlag` | 空 | 静态 |
-| 新品标签 | 未证实 | 空 | 静态标签映射 |
-| 考核标签 | `checkFlag[0]` | `1` | `1考核/2不考核/3不考核审批中` |
-| Top标签 | `topFlag` | `-1Top/-2非Top` | `getTopFlagSelect/v1000` |
-| 平台上架状态 | 可能 `ysbFlag` | 未上架/已上架 | `ysbFlagList/v1000` |
-| 是否缺货 | `isOutOfStock` | 空 | 是/否 |
-| 效期小于 | `validDateNum` | 数字 | — |
-| 无动销大于 | `noSale` | 数字 | — |
-| 库存天数大于 | `stockDay` | 数字 | — |
-| 最后创建采购订单时间 | `lastPchDate` | 日期区间 | — |
+| 引入人 | `introducerId` | 空 | `SearchUser` 组件（绑定 `introducerId`，`provider-id` 随公司联动） |
+| 药师帮ID | `drugId` | 文本，占位"请输入药师帮ID" | 一块版位改 `otherGoodsCode` |
+| 商品 | `drugKeyword` | 文本，占位"乐药编码，商品编码，名称" | — |
+| 厂家 | `factory` | 文本，占位"请输入厂家" | `searchFactory/v370` |
+| SPU编码 | `spuCode` | 文本，占位"请输入SPU编码" | — |
+| 厂牌营销方 | `enterprise` | 文本，占位"请输入厂牌营销方" | 源码中文标签"厂牌营销方" |
+| 批准文号 | `approval` | 文本，占位"请输入批准文号" | — |
+| 业务标签 | `busiFlag[0..6]` | 默认全选 `1..7` | 多选；UI 选项"全部/YQS/首推/集采/控销/普品/总代/白牌控销" |
+| 结算标签 | `settleFlag` | 空，单选 | 源码中文标签"结算标签" |
+| 新品标签 | `drugFlag` | 空，多选 | 源码 `defaultForm.drugFlag`；非 `settleFlag` |
+| 考核标签 | `checkFlag[0..]` | `1`，多选 | `1考核/2不考核/3不考核审批中`；默认由 `j0(providerId)` 生成 |
+| Top标签 | `topFlag` | 空，单选 | `getTopFlagSelect/v1000` |
+| 平台上架状态 | `ysbFlag[0..]` | 空，多选 | `ysbFlagList/v1000`；UI 选项"未上架/已上架" |
+| 是否缺货 | `isOutOfStock` | 空，单选 | 源码中文标签"是否缺货"（非"是否贴牌"） |
+| 商品状态 | `isOut[0..]` | 空，多选 | 源码中文标签"商品状态"，`defaultForm.isOut=[]` |
+| 效期小于 | `validDateNum` | 数字，占位"请输入天数" | — |
+| 无动销大于 | `noSale` | 数字，占位"请输入天数" | 受统计卡快捷联动重置 |
+| 库存天数大于 | `stockDay` | 数字，占位"请输入天数" | 受统计卡快捷联动重置 |
+| 库存数量 | `stockNum[0..]` | 空，多选 | UI 选项"全部/无库存/除占用高于上限/除占用低于下限" |
+| 新补货标签 | `needReplenish[0..]` | 空，多选 | 源码 `defaultForm.needReplenish=[]` |
+| 最后创建采购订单时间 | `lastPchDate` | 日期区间（开始/结束） | el-date-editor daterange |
+| 标签筛选 | `leyoTags/provTags` | 空，多选 | `el-select ly-tags-select`；乐药标签/供应商标签 |
+| 中药SPU编码 | `cmSpuCode` | 文本，占位"中药SPU编码,如spz111" | 源码本有，UI 展开区可填 |
+
+> 以上 25 字段的中文标签↔参数名映射来自 `FilterComponent` 渲染源码（`c4998.js`）与 `VarietyDataList.defaultForm`（`c6842.js`），并经 UI DOM 逐个核对；参数形态经填值搜索的真实请求体证实。数组类字段一律以 `字段[0],字段[1]...` 索引提交（form 表单）。
 
 ### 2.3 字典接口
 
@@ -123,6 +130,17 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 4 | 近效期 | 180 | `newDrugCost` |
 
 快捷项：`库存>30天/60天/90天` 实测写 `dayCond=30/60/90`；近效期 `100天内/270天内` 文案来自源码，请求以实际点击为准。
+
+**统计卡快捷筛选的互斥重置**（源码 `searchUnsale(type)`，开发时必须复现，否则筛选串味）：
+
+| type | 动作 | 对展开查询字段的影响 |
+|---:|---|---|
+| 1 | 滞销 | 写 `stockDay=e.stockDay`；清 `noSale=""`、`stockNum=[]` |
+| 2 | 无动销 | 写 `noSale=e.noSale`；清 `stockDay=""`、`stockNum=[]` |
+| 3 | 清仓 | 清 `stockDay/noSale/stockNum`；写 `checkFlag=[CHECK常量]` |
+| 4 | 其他 | 清 `stockDay/noSale/stockNum` |
+
+> 这解释了实测中"无动销大于"填入后变空：点击统计卡快捷项会把 `noSale` 重置。三个数字筛选（滞销天数/无动销天数/库存数量）互斥，不可叠加。
 
 ### 2.5 字段配置
 
@@ -261,7 +279,29 @@ else:
 
 ### 4.3 任务中心
 
-`POST /pms-main/merpUser/getExportTaskListByType/v7220`，body `{current,size,total,type}`，`type=1` 为商品基础数据。任务完成条件 `fileStatus=1 && url`。密码：`POST /pms-main/merpUser/getExportPassword/v7220`；查看计数：`POST /pms-main/merpUser/updatePasswordNum/v7220`（写操作，需授权）。密码明文不写文档。
+`POST /pms-main/merpUser/getExportTaskListByType/v7220`，body `{current,size,total,type}`（`type=1` 商品基础数据；实测 body 还带登录态注入的 `token/buildTime`）。返回 `data:{total,size,current,pages,records[]}`。
+
+**单条任务记录字段**（实测）：`id/fileType/fileName/ctime/overTime/estimateTime/fileStatus/url/userName/beEncrypt/fileStatusText`。
+
+| 字段 | 含义 |
+|---|---|
+| `fileStatus` | `0进行中/1已完成/2已过期/3已删除/4导出失败`；源码中性判断 `fileStatus===1`，变体中 `1或4且url` 可下载 |
+| `beEncrypt` | `1`=导出包加密（实测导出包均为 1）；前端据此显示密码列 |
+| `overTime` | 下载链接过期时间（实测申请后约 7 天） |
+| `estimateTime` | 进行中任务的预计完成时间，UI 显示"进行中（预计结束: …）" |
+| `url` | 下载直链（`pms-img.ysbang.cn/…zip`），`window.open` 打开，不做前端解密 |
+
+**列表 UI 规则**（源码 `SyncExport` 组件）：仅展示近 1 个月任务；列 `任务名称(fileType)/文件名称(fileName)/申请时间(ctime)/任务进度(fileStatus)`；操作列"下载"仅 `fileStatus=1&&url` 出现；密码列"查看"仅 `fileStatus=1` 出现。
+
+**密码查看链路**（实测）：
+
+1. `POST /pms-main/merpUser/getExportPassword/v7220`，body `{id:<任务id>}` → 返回 `data.password`（24 字符 base64 样式解压密码）。
+2. 前端显示密码后 **30 秒自动打码**为 `********`（防偷窥，非解密）。
+3. 紧接着 `POST /pms-main/merpUser/updatePasswordNum/v7220`，body `{id:<任务id>}` → 记查看次数（写操作，需授权）。
+
+**导出解密边界**：前端**无任何解密代码**（全 chunks 无 `decrypt/CryptoJS/AES`）。实测下载包为标准 zip，内含 1 个 **ZipCrypto 加密的 xlsx**（`flag_bits&0x1=1`，如 `补货模板合并_YYYYMMDD.xlsx`）；`getExportPassword` 返回的密码即该 xlsx 的解压密码，由用户在 Excel/WPS 打开时输入。**执行器只负责取密码与下载直链，不做、也不能代理解密**。密码明文不写文档。
+
+> 注意：任务 `fileName`/`url` 中可能含操作者账号信息，属动态账号数据；文档只记结构，不落具体账号字符串。
 
 #### 5.0 字段获取机制速查
 
