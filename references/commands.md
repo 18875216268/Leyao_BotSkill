@@ -34,7 +34,7 @@ python -S evolution/runtime/memos_client.py recall "成本优势率怎么算" --
 ```bash
 python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/bi_a运营线/bi_a2Ultra_出库统计执行器.py" --list-actions
 python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/bi_a运营线/bi_a2Ultra_出库统计执行器.py" --action data --set limit=1 --dry-run
-python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/bi_a运营线/bi_a2Ultra_出库统计执行器.py" --action data --set 2026-09
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/bi_a运营线/bi_a2Ultra_出库统计执行器.py" --action data --set limit=10 --set offset=0
 ```
 
 写操作必须显式确认，否则拒绝执行：

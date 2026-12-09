@@ -383,7 +383,7 @@ for page in range(1, (total + pagesize - 1) // pagesize + 1):
 | **供货对象组** | `POST /scm-goods/wholesaleDrug/getStoreTypeGroup` | `--action getStoreTypeGroup` | 无 | 无参 | 70 项 `[{id, groupName}]` | §2.1 供货对象组 |
 | **供货对象类型枚举** | `POST /scm-setting/storetypeGroup/getNoSelectAndSelectStoreType` | `--action getNoSelectAndSelectStoreType` | 无 | 无参 | 8 项 `[{storeType, storeTypeDesc}]` | 供货对象类型 |
 | **供货对象组（另一路）** | `POST /scm-setting/storetypeGroup/getStoretypeGroupListAct` | `--action getStoretypeGroupListAct` | 源码未见/未测 | — | 源码未见/未测 | — |
-| **发货仓** | `POST /scm-goods/provider/getWarehouseListByProviderId` | `--action getWarehouseListByProviderId` | `id` | 整数（providerId，本店 `3364`） | 数组 | §2.1 `warehouseCode` |
+| **发货仓** | `POST /scm-goods/provider/getWarehouseListByProviderId` | `--action getWarehouseListByProviderId` | `id` | 整数（当前账号 providerId） | 数组 | §2.1 `warehouseCode` |
 | **店铺信息** | `POST /scm-base/provider/getProviderLoginInfo` | `--action getProviderLoginInfo` | 无 | 无参 | 单对象 | 账号信息 |
 | **能力开关** | `POST /scm-goods/wholesaleDrug/getProviderInfo4List2` | `--action getProviderInfo4List2` | 无 | 无参 | 单对象 | 账号开关 |
 

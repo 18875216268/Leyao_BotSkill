@@ -55,6 +55,7 @@ python -S task/数据查询/查询引擎/字段库.py --doc d_bi_a2Ultra_出库�
 python -S task/数据查询/查询引擎/字段库.py --search <关键词> --doc d_scm_a1商品列表_摇钱树
 python -S task/数据查询/查询引擎/反查字段中文名.py <英文key>
 ```
+> `反查字段中文名.py` 是源码逆向工具（需已登录 SCM 的 Edge 开启 `--remote-debugging-port=9333`，且需 playwright），只用于给新标签补中文名；日常查已知字段中文名用上面的 `字段库.py --search` 或入口的 `检索.py --json`。
 
 ## 5. 一致性检查（改完必跑）
 

@@ -11,7 +11,7 @@ import math
 import re
 from collections import Counter
 
-# 中文 bigram + 英文整词（与 v3 recall.tokenize 逐字等价，已实测一致）
+# 中文 bigram + 英文整词（与 v3 recall.tokenize 逐字等价）
 _CJK = re.compile(r"[\u4e00-\u9fff]+|[a-z0-9_]+")
 
 

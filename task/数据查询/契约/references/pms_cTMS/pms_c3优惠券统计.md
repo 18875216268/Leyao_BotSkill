@@ -135,17 +135,10 @@
 - 费用/活动的"新增"是复杂表单（含商品明细、客户圈选、金额校验），见各板块文档写操作章节
 - 导出假成功：`lineUpNumber` 只是排队成功，需到批量任务列表确认 `fileStatus`
 - 空筛选导出：促销两板块默认带了公司/时间范围，要全量导出须显式清空这些字段
-- token 注入逻辑已从 app.js module 79851 完整提取（见 §2），首轮此项 ⚠️ 已消除
-
-#### 五、证据与局限性
-- 所有接口路径来自 webpack chunk 源码（module ID 见各文档），请求/响应模板来自真实 HTTP 请求实测（2026-11-17）
-- 未实测：写操作（红线）、token 刷新逻辑（源码见 79851 `FedLogOut` 分支，未实际触发）
-- 仍存不确定性（已尽力，非臆测）：`dimension` 子公司值源码=1 但未抓到该维度实测响应；部分深层字典接口完整响应未逐一实测
-
 #### 0. 快速开始（Agent 照抄）
 
 1. token：由调用方通过 `--token`/`PMS_TOKEN`/`--state-file` 传入
-2. **两个域名**（凭证 token 均已实测可用）：
+2. **两个域名**（同一凭证 token 通用）：
    - 统计类（Tab1/Tab2/导出）：`https://pms.leyopharm.com`
    - 券台账类（Tab3/couponInfo）：`https://pms.ysbang.cn`
 3. 默认时间窗只有**1天**（T-1），查历史须改 `beginTime/endTime`。
@@ -183,7 +176,6 @@
 
 ##### 3.2 汇总卡接口
 `POST https://pms.leyopharm.com/pms_operation/web/coupon/couponStatisticsTotal/pv1070`
-（2026-12-09 UI 实测修正：旧文档写 `query/pv1070` 错误，真实端点为 `couponStatisticsTotal/pv1070`。）
 body = 筛选 + `{ascs:"discount",descs:"",current:1,size:10,token,buildTime}`。
 响应 `data[]` 三行（`typeName`=优惠订单汇总/无优惠订单汇总/所有订单汇总），每行 9 字段：
 | 界面列 | 字段 | 实测示例 |
@@ -231,7 +223,7 @@ body 同汇总卡。响应 `data:{total,records:[]}`，records 字段 14 个（�
 `POST https://pms.leyopharm.com/pms_operation/web/coupon/couponCompony/pv1070`
 | 维度 | body 关键差异 | 实测 |
 |---|---|---|
-| 子公司汇总 | `dimension:1`, `{current,size,ascs,descs}` | total=1（重庆央拓） |
+| 子公司汇总 | `dimension:1`, `{current,size,ascs,descs}` | total=当前账号可见子公司数 |
 | 地区汇总 | `dimension:2`, `isInProvince:null` | total=31（省） |
 | 城市下钻 | `dimension:3`, `canons:["<省名>"]`, `isInProvince:null` | 新疆→15城市 |
 响应 `data:{total,records:[]}`，每行 21 字段，`dimensionName`=地区/子公司名。每行界面显示**两行**（优惠订单汇总 / 所有订单汇总），字段成对：
@@ -313,7 +305,7 @@ body = 筛选 + `{dimension:1|2|3}`（1子公司/2省份/3城市）→ 同步 xl
 ##### UI 实测完整请求体（2026-12-09，优惠券使用统计 Tab1）
 > 真实登录态点击"搜索"抓包所得，24 字段，可直接作为 Agent 默认模板：
 ```json
-{"providerId":"3364","timeType":2,"beginTime":"2026-12-08","endTime":"2026-12-08",
+{"providerId":"<当前账号公司id>","timeType":2,"beginTime":"<T-1>","endTime":"<T-1>",
  "bizTypes":[],"deliverTypesV1070":[],"isInProvince":0,
  "beginDiscount":"","endDiscount":"","customerName":"","canons":[],"citys":[],"clientTypes":[],
  "couponName":"","couponId":"","ascs":"discount","descs":"",

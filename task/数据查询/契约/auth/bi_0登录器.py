@@ -113,7 +113,7 @@
     )
 
     cred = login_and_store()          # 扫码，按扫码人身份落盘
-    cred["user"]  # {"uId":..., "loginId":"LY000123", "name":"张三", ...}
+    cred["user"]  # {"uId":..., "loginId":"<账号>", "name":"<姓名>", ...}
 
 安全说明：
     · 网络侧：使用内置的主机白名单与端点白名单，不引入任何本地服务、
@@ -622,7 +622,7 @@ def fetch_user_info(credential: dict[str, Any]) -> dict[str, Any]:
         credential  登录得到的完整凭证（需含 token）
 
     返回：身份信息字典，例如
-        {"uId": "xf727d90…", "loginId": "LY000123", "name": "张三",
+        {"uId": "…", "loginId": "<账号>", "name": "<姓名>",
          "email": "…@company.com", "domId": "guanbi", "role": [...]}
 
     抛出：BiError —— 凭证失效（AUTH_EXPIRED）或接口返回异常（USER_INFO_FAILED）

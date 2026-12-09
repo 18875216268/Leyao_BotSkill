@@ -908,6 +908,39 @@ def eval_extension_layer():
         f"top1={h[0]['answer'][:36] if h else 'NONE'} path={(h[0].get('execute') or {}).get('path') if h else None}")
 
 
+def eval_account_and_pointer_purity():
+    """红线守门：账号值零硬编码 + 注册单元指针全量可达（失效文档删除后易残留）。"""
+    import re
+    root = Path(__file__).resolve().parents[2]
+    pats = [re.compile(r"LY\d{6,}"),
+            re.compile(r'"providerId"\s*:\s*"?\d{3,}'),
+            re.compile(r'"providerIds"\s*:\s*\[\s*\d'),
+            re.compile(r'"accountNo"\s*:\s*"[^"<>\d]*\d')]
+    hits = []
+    for f in root.rglob("*"):
+        if f.suffix not in (".md", ".py", ".json") or ".git" in f.parts:
+            continue
+        if f.name == "eval.py":   # 守门自身含模式字面量，显式白名单
+            continue
+        for i, line in enumerate(f.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+            if any(p.search(line) for p in pats):
+                hits.append(f"{f.relative_to(root).as_posix()}:{i}")
+    add("红线:账号值零硬编码", not hits, f"hits={hits[:5]} count={len(hits)}")
+
+    bad = []
+    for u in recall.load_units():
+        rp = (u.get("others") or {}).get("path")
+        if not rp:
+            continue
+        p = str(rp).replace("\\", "/")
+        if not p.startswith("数据查询/"):
+            continue
+        if not (root / "task" / p).exists():
+            bad.append(p)
+    add("闭环:注册指针全量可达", not bad,
+        f"broken={sorted(set(bad))[:5]} count={len(bad)}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="进化层内嵌回归评测")
     ap.add_argument("--quick", action="store_true", help="只跑召回质量")
@@ -930,6 +963,7 @@ def main():
         eval_doc_purity()
         eval_entry_routing()
         eval_extension_layer()
+        eval_account_and_pointer_purity()
 
     strict = [r for r in results if r["level"] == "strict"]
     strict_pass = sum(1 for r in strict if r["ok"])

@@ -127,7 +127,7 @@
 | ERP规格 / 厂家 / 国药准字 | `pack` / `factory` / `approval` | — |
 | 匹配平台商品ID | `drugId` | 数字 |
 | 平台商品名称 / 规格 / 厂家 / 国药准字 | `pdrugName` / `ppack` / `pfactory` / `papproval` | `p` 前缀 = 平台侧 |
-| 配送商 | `providerName` | 如「央拓医药旗舰店(重庆央拓医药有限公司)」；另有 `deliverProviderId` |
+| 配送商 | `providerName` | 名称随账号；另有 `deliverProviderId` |
 | 最新供货价（动态价格） | `latestPurchasePrice` | 可为 `null` |
 | 一口价、特价费率(%) | `commisionPercent1~11` | **动态档位列**（实测出现 1/2/3/4/7/8/9/10/11），按实际键遍历，勿写死 |
 | ERP库存 | `stockBalance` | 可为 `null` / `"-"`，解析按数值兜底 |
@@ -193,7 +193,7 @@
 ```json
 {"code":"40001","message":"success","data":{
   "rightCount": 0, "errorCount": 1,
-  "data": [["SP0273304-57","央拓医药","编码+配送商无匹配数据"]],
+  "data": [["<本公司编码>","<配送商名称>","编码+配送商无匹配数据"]],
   "header": ["本公司编码","配送商","失败原因"],
   "filename": "失败数据.xlsx"}}
 ```

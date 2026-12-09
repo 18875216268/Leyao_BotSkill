@@ -186,7 +186,7 @@
 - 八原则审计收尾（同版本，2026-12-08）：全仓只读审计仅 2 项真实发现——① 2 个 pyc 字节码残留（已清零）；② `bi_a2Ultra_出库统计.md` §5.2 两个「月」同名歧义（按原始 UI `catalog.json` 的 parentFdName 证据标注出库/支付，§5.5 补口径，不动 fdId）。文档变更使索引源 `stale=true`，按 `建索引.py` → `初始化.py --import` → `--dump` 收敛：两轮结果一致、stale=false；层级边 251→432（新增 181 条均为「泛词→具体词」包含关系，如 周→上限刷新周期、价格→最后Pch价格），checksum `f431ddb5…`→`caad4de8…`，术语层 137 定义 / 230 英文译名不变。全套复验绿：eval 62/62 strict 59/59、改造校验 1162/1162、自检环境就绪、九项校验一致、verify_integrity ok、隔离 HOME restore 复现一致、名词出口「控销/controlled distribution」100 分与「PAYTIME」85 分。报告：`03-结果交付区/audit-8principles-20261208.md`。
 
 ## v3.1.2 补丁（2026-12-09）TMS 前端逆向 + 真实环境端到端实测
-- 手段：线上 bundle 逆向（`pms_ysbang_biz.app.js` 微前端壳 + 14 个动态 chunk）+ 真实凭证直调（刘蕊成/LY110419，公司3364）。不是推断，全部有 HTTP 返回码。
+- 手段：线上 bundle 逆向（`pms_ysbang_biz.app.js` 微前端壳 + 14 个动态 chunk）+ 真实凭证直调（账号信息由登录器运行时解析，不入包）。不是推断，全部有 HTTP 返回码。
 - 实测闭环：费用1993（归芍地黄丸 SP0023995D-9）→ `add/v100` 创建 2 个 `ai测试` 活动（12538 普通、12539 自定义标签 userType=2）→ `page/detail` 查证 → `finish/v100` 结束。终态 12538=创建失败、12539=已结束，均 canEnd=false，不产生补贴。
 - 实测发现并修复：c2 执行器缺 5 个前端确证 action → 补 `label_list`（33 标签候选）/ `by_goods`（按商品明细 200）/ `import_campaigns_template` / `import_blacklist_template` / `multi_company_import_template`（3 个 xlsx 模板 200），ACTIONS 23→29。c2 文档新增 §5.5 实测补记。
 - 纠正上一轮推断：`update/v100` 实测 404，端点不存在——不臆造"编辑 action"；`BASE_BY_PREFIX` 已把 `/operation-service/` 自动路由到 ley 域，ysb 域 404 属正常，执行器无 base 缺陷；4 个上传 action 改 multipart 会破坏 json 调用，维持原声明 + 文档标注 `--content-type multipart --file`。

@@ -137,13 +137,6 @@
 - 费用/活动的"新增"是复杂表单（含商品明细、客户圈选、金额校验），见各板块文档写操作章节
 - 导出假成功：`lineUpNumber` 只是排队成功，需到批量任务列表确认 `fileStatus`
 - 空筛选导出：促销两板块默认带了公司/时间范围，要全量导出须显式清空这些字段
-- token 注入逻辑已从 app.js module 79851 完整提取（见 §2），首轮此项 ⚠️ 已消除
-
-#### 五、证据与局限性
-- 所有接口路径来自 webpack chunk 源码（module ID 见各文档），请求/响应模板来自真实 HTTP 请求实测（2026-11-17）
-- 未实测：写操作（红线）、token 刷新逻辑（源码见 79851 `FedLogOut` 分支，未实际触发）
-- 仍存不确定性（已尽力，非臆测）：`dimension` 子公司值源码=1 但未抓到该维度实测响应；部分深层字典接口完整响应未逐一实测
-
 #### 2. 字段命名约定（前端=源码=API，三者一致）
 
 本文档所有字段名直接采用**前端源码变量名 = API 参数名**，与界面中文标签一一映射。例：界面"促销活动名称" → 源码 `formData.activityName` → API `activityName`；界面"单盒补贴金额" → 源码 `subsidyPerBox` → API `subsidyPerBox`。这样 Agent 从界面看到什么，就能在 API 里找到对应字段。
@@ -213,7 +206,7 @@
 | 促销活动名称 | `activityName` | 泰尔丝加投 |
 | 已补贴金额 | `subsidizedAmount` | 16.8（点击→补贴明细） |
 | 关联促销费用 | `expenseName`/`expenseCode` | 泰尔丝加投/FY… |
-| 公司 | `providers[].name` | 重庆央拓 |
+| 公司 | `providers[].name` | 当前账号公司名（运行时取） |
 | 业务类型 | `businessTypeText` | 普品+集采 |
 | 促销活动类型 | `activityScopeTypeText` | 按商品/按活动ID |
 | 活动时间 | `startTime`/`endTime` | … |
@@ -275,7 +268,7 @@
   "customerFileUrl":"","customerIds":"","inputMode":null,
   "startTime":"2026-11-17 00:00:00","endTime":"2026-11-30 23:59:59",
   "expenseId":1640,"goodUrl":"<上传fileUrl>","goodsItems":[],"joinActivityTypes":[],
-  "providerId":3364,"remark":"按商品测试","wholesaleUrl":"",
+  "providerId":"<当前账号公司id>","remark":"按商品测试","wholesaleUrl":"",
   "totalPromotionAmount":100,"availableAmount":10000,"customerTypes":[-1],"areaCodes":[],
   "token":"<TOKEN>","buildTime": "<BT>"
 }
@@ -320,7 +313,7 @@
  "customerFileUrl":"","customerIds":"","inputMode":null,
  "startTime":"2026-11-17 00:00:00","endTime":"2026-11-30 23:59:59",
  "expenseId":1639,"goodUrl":"","goodsItems":[],"joinActivityTypes":[],
- "providerId":3364,"remark":"...","wholesaleUrl":"<上传fileUrl>",
+ "providerId":"<当前账号公司id>","remark":"...","wholesaleUrl":"<上传fileUrl>",
  "totalPromotionAmount":7960,"availableAmount":999999,"customerTypes":[-1],"areaCodes":[]}
 ```
 - 新增：`POST /operation-service/promotion-activity/add/v100` → `data=<新活动ID>`
@@ -358,7 +351,7 @@
 > 手段：前端 bundle 逆向 + 真实 HTTP 直调（操作者本人登录态，公司/费用 ID 以实测对象为准）。所有结论有返回码，非推断。
 
 **① 客户圈选-自定义标签候选接口**（新增界面"自定义标签"下拉）：
-`POST /operation-service/customerLabel/labelList/v100`，body 只需 token/buildTime → `data.list[]`（实测 33 个标签，如 id=1983"12月爆破城市标签"）。与 c1 同源；创建时 `userType=2` + `customerLabelIds:[id]` 实测 `40001` 成功。**执行器 action：`label_list`**。
+`POST /operation-service/customerLabel/labelList/v100`，body 只需 token/buildTime → `data.list[]`（候选标签 id/name 随账号变化）。与 c1 同源；创建时 `userType=2` + `customerLabelIds:[id]` 返回 `40001` 成功。**执行器 action：`label_list`**。
 
 **② 按商品活动明细接口**：
 `POST /operation-service/promotion-activity/campaign-detail-page-by-goods/v100`，body `{activityId, providerId, erpCode}` → 商品行明细。**执行器 action：`by_goods`**。
@@ -462,8 +455,7 @@
 
 #### 1. 鉴权与公共参数（所有接口必带）
 
-- **token 来源：调用方传入（--token/PMS_TOKEN/--state-file）
-  
+- **token 来源**：调用方传入（`--token`/`PMS_TOKEN`/`--state-file`）
   - **实测**：凭证 token 可直接调用本文档所有接口（page/detail/add/finish/partial-finish/上传/导出等全部已用 `requests` 直调验证），**无需浏览器/CDP（直连）**。
   - ⚠️ 凭证缺失或 40006/40007 → 报错并请调用方提供新凭证
 - **buildTime**：前端构建时刻字符串，源码 `79851.D()` 写入 `params.buildTime`；由 `--build-time` 可选传入，默认 `2026-11-17 18:42:50`；异常时请调用方提供其页面当前值。

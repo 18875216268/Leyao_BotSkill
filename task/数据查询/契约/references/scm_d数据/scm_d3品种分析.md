@@ -98,7 +98,7 @@
 | 商品编码 | `provDrugCode` | str | 精确 |
 | 时间 | `dateRange` | `[str,str]` | **带时刻** `YYYY-MM-DD HH:mm:ss` |
 | 选择地区 | `province` / `city` / `district` | int[] | **省码/市码/区码数字数组**（省码见 `getSaleReportBase.provinceList`）；未筛则省略 |
-| 分仓 | `wareHouse` | int | `11501` 重庆仓 / `11502` 央拓虚拟仓（来自 R3，动态） |
+| 分仓 | `wareHouse` | int | 当前账号仓库 code（来自 R3，动态） |
 
 **返回**：`data.results[]`（23 字段）+ `totalRecord`/`totalPage`/`pageNo`/`pageSize`。
 
@@ -316,7 +316,7 @@ E1 常规导出请求体（厂家/地区留空=全量；注意地区是**数字�
 | `group`（趋势） | `1` 按天 / `2` 按周 / `3` 按月 |
 | `exportType` | `0` 直接导出数据 / `1` 按商品ID导出 |
 | `ex` | `ProductAnalysis`（主表/趋势）/ `AfterSaleDetail`（商品售后明细） |
-| `wareHouse` | `11501` 重庆仓 / `11502` 央拓虚拟仓（动态，取 R3） |
+| `wareHouse` | 当前账号仓库 code（动态，取 R3） |
 | 省码 | 国标前两位：11 京 / 12 津 / 13 冀 / 14 晋 / 15 蒙 / 21 辽 / 22 吉 / 23 黑 / 31 沪 / 32 苏 / 33 浙 / 34 皖 / 35 闽 / 36 赣 / 37 鲁 / 41 豫 / 42 鄂 / 43 湘 / 44 粤 / 45 桂 / 46 琼 / 50 渝 / 51 川 / 52 黔 / 53 滇 / 54 藏 / 61 陕 / 62 甘 / 63 青 / 64 宁 / 65 新 |
 
 ---

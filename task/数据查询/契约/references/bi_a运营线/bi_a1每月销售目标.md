@@ -75,7 +75,7 @@
 | 普品月份 | `hd07e6c66d3474ce7b186819` | `e415592d094c942879326e4a` | STRING | 7 | `xc92...`、`m9bd...` |
 | 集采月份 | `tdce077817e324bfb9c55645` | `a496ba70464934dcab34f70c` | DATE | 7 | `o95...`、`m3af...` |
 
-候选值样例：主月份 `2026-11/2026-10`；店铺 `3364/央拓`；项目 `不含税收入/不含税边际利润额/占比分布`；维度 `KA-3000重点/KA-NKA/LKA/公司整体`。
+候选值样例：主月份按报表期取；店铺取当前账号可见公司 id/名称（运行时从候选接口拿）；项目 `不含税收入/不含税边际利润额/占比分布`；维度 `KA-3000重点/KA-NKA/LKA/公司整体`。
 
 ### 2.3 默认月份
 `POST /api/page/first-pick`
@@ -116,7 +116,7 @@
 响应是 xlsx 二进制：`content-type=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`，`content-disposition=attachment; filename="report.xlsx"`。
 
 多月份：`filterValue/displayValue` 同步写数组，如 `["2026-11","2026-10"]`。  
-月份+店铺：店铺写入 `childFilters` 的 `g9a438...` 目标，映射为 `name="店铺ID"`、`fdId=qb5f80c51566146148334c4a`、`fdType=LONG`、`filterValue=["3364"]`、`displayValue=["央拓"]`。
+月份+店铺：店铺写入 `childFilters` 的 `g9a438...` 目标，映射为 `name="店铺ID"`、`fdId=qb5f80c51566146148334c4a`、`fdType=LONG`、`filterValue=["<当前账号公司id>"]`、`displayValue=["<当前账号公司名>"]`。
 
 ### 2.5 普通 CHART 卡取数
 所有 18 张 CHART 卡统一走：
@@ -161,7 +161,7 @@
 | 操作 | 结果 |
 |---|---|
 | 月份多选 | 写 `childFilters[*].filterValue/displayValue`，点击查询后重发复杂报表 |
-| 查询 | 重发当前复杂报表或 data/data；已实测 |
+| 查询 | 重发当前复杂报表或 data/data |
 | 清空 | 前端状态，无独立请求 |
 | 快捷查询/筛选栏 | 前端状态，无独立请求 |
 | 写操作 | 本页无业务写接口；不要直接写后台目标表 |

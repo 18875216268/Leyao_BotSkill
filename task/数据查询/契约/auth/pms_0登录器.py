@@ -76,14 +76,14 @@
       "validatedAt": ..., "createdAt": ...,
       "pmsBase": "...", "authBase": "...", "wecomBase": "...",
       "credentialPath": "...",         // 本地明文凭证文件
-      "user": {"userId":..., "userName":"张三", "accountNo":"LY000123",
+      "user": {"userId":..., "userName":"<姓名>", "accountNo":"<账号>",
                "roleId":..., "roleName":..., "roleType":...,
                "phone":..., "account":...},
-      "providers": [{"id": 3364, "name": "重庆央拓"}],   // 账户可见公司（登录时自动带出）
-      "provider_id": 3364,           // 公司口径：单公司账号自动确定；多公司时留空
-      "provider_name": "重庆央拓",
-      "warehouses": [{"providerId": 3364,               // 发货仓清单（登录时自动带出）
-                      "warehouseList": [{"warehouseId": 123, "warehouseName": "央拓重庆仓"}]}]
+      "providers": [{"id": <当前账号公司id>, "name": "<当前账号公司名>"}],   // 账户可见公司（登录时自动带出）
+      "provider_id": <当前账号公司id>,   // 公司口径：单公司账号自动确定；多公司时留空
+      "provider_name": "<当前账号公司名>",
+      "warehouses": [{"providerId": <当前账号公司id>,   // 发货仓清单（登录时自动带出）
+                      "warehouseList": [{"warehouseId": <仓库id>, "warehouseName": "<仓库名>"}]}]
     }
 
 =========================== 四、二维码窗口（tkinter 标准库） ===========================
@@ -111,7 +111,7 @@
     )
 
     cred = login_and_store()          # 扫码，按扫码人身份落盘
-    cred["user"]  # {"userId":..., "accountNo":"LY000123", "userName":"张三", ...}
+    cred["user"]  # {"userId":..., "accountNo":"<账号>", "userName":"<姓名>", ...}
 
 安全说明：
     · 网络侧：使用内置的主机白名单与端点白名单，不引入任何本地服务、
@@ -709,7 +709,7 @@ def fetch_user_info(credential: dict[str, Any]) -> dict[str, Any]:
         credential  登录得到的完整凭证（需含 user）
 
     返回：身份信息字典，例如
-        {"userId": "…", "userName": "张三", "accountNo": "LY000123",
+        {"userId": "…", "userName": "<姓名>", "accountNo": "<账号>",
          "roleId": …, "roleName": …, "roleType": …, "phone": …, "account": …}
 
     抛出：PmsError —— 凭证中没有账户信息（USER_INFO_FAILED）

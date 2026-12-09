@@ -134,13 +134,6 @@
 - 费用/活动的"新增"是复杂表单（含商品明细、客户圈选、金额校验），见各板块文档写操作章节
 - 导出假成功：`lineUpNumber` 只是排队成功，需到批量任务列表确认 `fileStatus`
 - 空筛选导出：促销两板块默认带了公司/时间范围，要全量导出须显式清空这些字段
-- token 注入逻辑已从 app.js module 79851 完整提取（见 §2），首轮此项 ⚠️ 已消除
-
-#### 五、证据与局限性
-- 所有接口路径来自 webpack chunk 源码（module ID 见各文档），请求/响应模板来自真实 HTTP 请求实测（2026-11-17）
-- 未实测：写操作（红线）、token 刷新逻辑（源码见 79851 `FedLogOut` 分支，未实际触发）
-- 仍存不确定性（已尽力，非臆测）：`dimension` 子公司值源码=1 但未抓到该维度实测响应；部分深层字典接口完整响应未逐一实测
-
 #### 2. 页面结构总览
 
 | 区域 | 内容 |
@@ -161,7 +154,7 @@
 |---|---|---|---|---|---|
 | 促销费用ID | **输入框** el-input | `expenseCode` | `""` | 手输 | 输入即过滤非字母数字；**回车直接搜索** |
 | 促销费用名称 | **输入框** el-input | `expenseName` | `""` | 手输 (maxlength50) | 回车直接搜索 |
-| 公司 | **静态下拉·多选** MultiOrSingleSelector | `providerIds[]` | 默认取公司列表第一个 (3364) | vuex `newProviderList` | 实测候选：重庆央拓(3364) |
+| 公司 | **静态下拉·多选** MultiOrSingleSelector | `providerIds[]` | 默认取公司列表第一个 | vuex `newProviderList` | 候选项随登录账号变化 |
 | 商品 | **远程搜索候选** SearchGoods | `goodsKeyword` | `""` | `goodsOption/pv7240`（`76937.Zv`），valueProp=goodsCode | placeholder"商品编码、名称"；allow-create；选中后自动搜索 |
 | 状态 | **静态下拉·单选** MultiOrSingleSelector | `status` | `""` | 枚举见字段对照 | 实测候选：待开始/进行中/已结束 |
 | 预算使用人 | **远程搜索候选·多选** SearchUser | `budgetUserIds[]` | `[]` | `userOption/pv28280` | placeholder"请输入姓名搜索"，取 userId |
@@ -179,11 +172,11 @@
 ##### 4.1 列表分页
 `POST /operation-service/promotion-expense/page/v100`
 
-实测请求体（默认，公司3364 + 创建时间近30天）：
+请求体（默认公司 + 创建时间近30天）：
 ```json
 {"expenseCode":"","expenseName":"","effectiveStart":"","effectiveEnd":"",
- "providerIds":[3364],"goodsKeyword":"","status":"","budgetUserIds":[],"creatorIds":[],
- "createTimeStart":"2026-10-19","createTimeEnd":"2026-11-17",
+ "providerIds":["<当前账号公司id>"],"goodsKeyword":"","status":"","budgetUserIds":[],"creatorIds":[],
+ "createTimeStart":"<T-29>","createTimeEnd":"<T>",
  "page":1,"pageSize":10,"token":"<TOKEN>","buildTime": "<BT>"}
 ```
 
@@ -193,7 +186,7 @@
 | `id` | 主键 | <ID> |
 | `expenseCode` | 促销费用ID | FY20261116204 |
 | `expenseName` | 名称 | 莎普爱思特价补贴（省内） |
-| `providers[]` | 公司 `{id,name}` | 3364/重庆央拓 |
+| `providers[]` | 公司 `{id,name}` | 当前账号公司 id/name |
 | `businessTypeText` | 业务类型文本 | 普品+集采 |
 | `fundSource` / `fundSourceText` | 资金来源码/文本 | 3 / 子公司-厂牌费用 |
 | `amount` / `availableAmount` | 费用总额 / 可使用金额 | 99999.0 / 92999.7 |
@@ -228,10 +221,10 @@
 | 接口 | 方法 | 请求体 | 实测响应 |
 |---|---|---|---|
 | `/operation-service/promotion-expense/fund-source-options/v100` | POST | `{}`（无参） | `data:[{"code":3,"label":"子公司-厂牌费用"},{"code":4,"label":"子公司品种毛利"},{"code":5,"label":"子公司-店铺费用"}]` ⚠️字段是 **code** 不是 value |
-| `/datacenter_pms/web/pms/user/companyOptions/v100` | POST | `{}` | `data:[{"providerId":3364,"providerName":"重庆央拓医药有限公司","shortName":"重庆央拓","providerType":1}]` |
-| `/datacenter_pms/web/search/userOption/pv28280` | POST | `{"size":200,"name":"刘","providerId":"","userIsvalId":"1"}` | `data:[{"userId":1844,"userName":"刘丽娟","account":"LY010357"},…]`（预算使用人/创建人取 userId） |
+| `/datacenter_pms/web/pms/user/companyOptions/v100` | POST | `{}` | `data:[{"providerId":<当前账号公司id>,"providerName":"<公司全称>","shortName":"<公司简称>","providerType":1}]` |
+| `/datacenter_pms/web/search/userOption/pv28280` | POST | `{"size":200,"name":"<姓名关键词>","providerId":"","userIsvalId":"1"}` | `data:[{"userId":<userId>,"userName":"<姓名>","account":"<账号>"},…]`（预算使用人/创建人取 userId） |
 | `/datacenter_pms/web/search/goodsOption/pv7240`（`76937.Zv`） | POST | 搜索词参数 | 商品远程搜索（筛选用，valueProp=goodsCode） |
-| `/operation-service/customerLabel/labelList/v100` | POST | `{"providerId":3364,"labelName":"","page":1,"pageSize":50,"updateStatusList":[1]}` | `data.list[]`（id/name/provider/customerNum 等），自定义标签候选取 id/name |
+| `/operation-service/customerLabel/labelList/v100` | POST | `{"providerId":<当前账号公司id>,"labelName":"","page":1,"pageSize":50,"updateStatusList":[1]}` | `data.list[]`（id/name/provider/customerNum 等），自定义标签候选取 id/name |
 
 ---
 
@@ -250,7 +243,7 @@
 ```json
 {
   "brandInfo": "", "amount": 10000,
-  "goodsItems": [{"erpCode":"SP0010681","providerId":3364,"maxSubsidyPerBox":0.7,"qtyLimit":100,"perCustomerQtyLimit":10}],
+  "goodsItems": [{"erpCode":"<商品编码>","providerId":"<当前账号公司id>","maxSubsidyPerBox":0.7,"qtyLimit":100,"perCustomerQtyLimit":10}],
   "userType": 3, "customerLabelIds": [], "customerFileUrl": "", "customerIds": "", "inputMode": null,
   "effectiveStart": "2026-11-17 00:00:00", "effectiveEnd": "2026-11-24 23:59:59",
   "activityTypes": [1], "budgetUserIds": [], "customerTypes": [-1], "areaCodes": [], "fundSource": 3,
@@ -268,7 +261,7 @@
 | 前端显示名称 | 推荐默认值 | 说明 |
 |---|---|---|
 | 促销费用名称 | `Agent自动补贴费用_<递增序号>` | 序号1,2,3…递增（取已存在同前缀最大序号+1），≤20字 |
-| 指定公司 | 未填 → 系统默认第一个公司 | 如 3364 重庆央拓 |
+| 指定公司 | 未填 → 系统默认第一个公司 | 当前账号公司 id/name |
 | 业务类型 | 未填 → 系统默认 | 普品+集采 |
 | 厂牌信息 | 留空 | — |
 | 费用资金来源 | 子公司-店铺费用 | 字典 code=5 |
@@ -290,12 +283,12 @@
 
 ```json
 {
-  "providerIds": [3364],
+  "providerIds": ["<当前账号公司id>"],
   "businessType": 3,
   "brandInfo": "",
   "amount": 10000,
   "goodsItems": [
-    {"erpCode":"SP0010681","providerId":3364,"maxSubsidyPerBox":0.7,"qtyLimit":100,"perCustomerQtyLimit":10}
+    {"erpCode":"<商品编码>","providerId":"<当前账号公司id>","maxSubsidyPerBox":0.7,"qtyLimit":100,"perCustomerQtyLimit":10}
   ],
   "userType": 3,
   "customerLabelIds": [],
@@ -347,7 +340,7 @@
 - placeholder（实测）：`可输入drugid、SPU编码、乐药编码、商品编码、商品名称、厂牌营销方`
 - 控件：`el-select(filterable, remote, multiple, value-key=erpCode)`，选中后可继续输入选择，点"添加"批量加入表格，可单行删除。
 - 接口：`POST /operation-service/promotion-expense/goods-options/v100`
-- 请求体：`{"goods":"<关键词>","providerIds":[3364],"businessType":[0,5],...}`
+- 请求体：`{"goods":"<关键词>","providerIds":["<当前账号公司id>"],"businessType":[0,5],...}`
   - `businessType` 传**数组**：普品→`[0]`、集采→`[5]`、普品+集采→`[0,5]`（源码 `y.Q0` 映射）
   - 实测用 `[0,5]` 搜"阿莫西林"成功。
 - 响应 `data[]` 每项字段（实测）：
@@ -359,14 +352,14 @@
 **（B）Excel 导入**（`导入`按钮，先选公司才可用）
 - 模板下载：`DOWNLOAD /operation-service/promotion-expense/import-goods-template/v100`（无参，返回 xlsx，content-type `application/vnd.ms-excel;charset=utf-8`）
 - 模板表头（实测）：`商品编码 | 公司ID | 最高补贴金额（元/盒） | 数量上限 | 单客补贴上限`
-- 上传：`UPLOAD /operation-service/promotion-expense/import-goods/v100?providerIds=3364&businessType=3`
+- 上传：`UPLOAD /operation-service/promotion-expense/import-goods/v100?providerIds=<当前账号公司id>&businessType=3`
   - multipart 字段：`excelFile`（xlsx 文件）+ token/buildTime
   - 字段名映射（源码常量 S）：`商品编码→erpCode, 公司ID→providerId, 最高补贴金额（元/盒）→maxSubsidyPerBox, 数量上限→qtyLimit, 单客补贴上限→perCustomerQtyLimit, 失败原因→errorMessage`
 - 实测响应（上传 2 行成功）：
 ```json
 {"code":"40001","message":"操作成功","data":{"successCount":2,"message":"已成功导入2条数据",
  "goodsRows":[
-  {"importSuccess":true,"errorMessage":"","providerId":3364,"providerName":"重庆央拓","erpCode":"SP0010681","goodsName":"阿西诺 威奇达 阿莫西林克拉维酸钾片","goodsSpec":"0.375g*6片","maxSubsidyPerBox":0.5,"qtyLimit":100,"perCustomerQtyLimit":10,"goodsBusinessType":1},
+  {"importSuccess":true,"errorMessage":"","providerId":"<当前账号公司id>","providerName":"<公司简称>","erpCode":"<商品编码>","goodsName":"<商品名称>","goodsSpec":"<规格>","maxSubsidyPerBox":0.5,"qtyLimit":100,"perCustomerQtyLimit":10,"goodsBusinessType":1},
   {"importSuccess":true,"errorMessage":"","erpCode":"SP0010740",...}
  ]}}
 ```
@@ -482,7 +475,6 @@
 #### 1. 鉴权与公共参数（所有接口必带）
 
 - **token**：由调用方通过 `--token`/`PMS_TOKEN`/`--state-file` 传入（本包无凭证获取逻辑）：
-  
   - **实测**：凭证 token 可直接调用本文档所有接口（已验证 page/v100、add/v100 等），**无需浏览器/CDP（直连）**。
   - ⚠️ 凭证缺失或 40006/40007 → 报错并请调用方提供新凭证
 - **buildTime**：前端构建时刻字符串，源码 `79851.D()` 强制写入 `params.buildTime`。由 `--build-time` 可选传入，默认 `2026-11-17 18:42:50`；若 token 有效却 40006/40007，请调用方提供其页面当前 buildTime（本包不抓包）。

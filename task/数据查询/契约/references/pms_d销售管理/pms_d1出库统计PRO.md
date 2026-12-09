@@ -98,7 +98,7 @@
   "timeType":1,
   "dateTimeStart":"2026-11-18","dateTimeEnd":"2026-11-18",
   "saleBillType":[1],
-  "providerId":3364,
+  "providerId":"<当前账号 providerId>",
   "businessTypes":[],
   "proStoreCnt30ranks":"",
   "isInProvince":"",
@@ -129,7 +129,7 @@
 |---|---|---|---|
 | 销售类型 | `saleBillType` | `[1]`；`1线上/2线下/3内部调拨/4外部调拨` | 源码常量 |
 | 公司 | `providerId` | `<当前账号 providerId>`；单公司账号自动确定 | `companyOptions/pv491`、`providerWarehouseOption/pv9210` |
-| 仓库 | `warehouseId` | 当前 `11501` 央拓重庆仓；空=全部 | `listStoreRoomOption/pv8100` |
+| 仓库 | `warehouseId` | 当前账号默认仓（动态取）；空=全部 | `listStoreRoomOption/pv8100` |
 | 时间类型 | `timeType` | `1出库时间`（默认）、`2支付时间`、`3开单时间`；`3` 仅明细页 | 源码常量 |
 | 时间 | `dateTimeStart/dateTimeEnd` | 默认昨天；快捷：今日/昨日/本周/上周/本月/上月/今年/去年/近3/7/14/30天 | 源码 `B.RS` |
 | 业务标签 | `businessTypes` | UI：全部/普品/YQS/首推/集采/控销；源码：`0/3/1/2/4/5`，`6首推plus` 自动补 | 源码常量 |
@@ -182,7 +182,7 @@
 
 ### 2.5 首页数据汇总、列表查看与分组查看
 
-**统计方式**（已实测）：
+**统计方式**：
 
 | UI | dateType | 触发 |
 |---|---:|---|
@@ -193,13 +193,13 @@
 
 **9 个指标卡**：`salesAmtAll` 出库金额、`userCount` 客户数、`customerTaxPrice` 客单价、`p1Rate`、`p4Rate`、`prRate`、`p4MarginalProfit`、`prMarginalProfit`、`feeRate`。
 
-**9 个图表勾选**：出库金额/客户数/客单价/P1毛利率/P4毛利率/实收毛利率/运费率/应收边际利润率/实收边际利润率。已实测点击只切换图标状态（`#icon-icon-notCheckd → #icon-icon-checkd`），**不发请求**，属于前端图表显示开关。
+**9 个图表勾选**：出库金额/客户数/客单价/P1毛利率/P4毛利率/实收毛利率/运费率/应收边际利润率/实收边际利润率。点击只切换图标状态（`#icon-icon-notCheckd → #icon-icon-checkd`），**不发请求**，属于前端图表显示开关。
 
 **列表查看**：点击后请求 `salesStatisticsChartTablePro/pv27281`，`tagType=7`，响应 `data.headers` + `saleMaps/customerMaps/customerTaxPriceMaps/p1RateMaps/p4RateMaps/prRateMaps/feeRateMaps/feeGrossDiffMaps/p4MarginalProfitMaps/prMarginalProfitMaps`。
 
-**分组查看**：UI 15 项：无/公司/仓库/业务标签/排名区间/省内外/省份/城市/品种负责人/厂牌项目经理/运营负责人/客户负责人/客户类型/活动类型/销售类型。实测选“公司”写入 `childType=1`、`childParam=3364`。
+**分组查看**：UI 15 项：无/公司/仓库/业务标签/排名区间/省内外/省份/城市/品种负责人/厂牌项目经理/运营负责人/客户负责人/客户类型/活动类型/销售类型。选“公司”写入 `childType=1`、`childParam=<当前账号公司id>`。
 
-**快捷筛选**（截图红框，四个页签均已实测）：
+**快捷筛选**（四个页签）：
 
 | UI | quickId | 适用页签与 tagType |
 |---|---:|---|
@@ -238,7 +238,7 @@
 | 列表查看/分组查看 | 列表走 `tagType=7`；分组写 `childType/childParam` |
 | 快捷筛选 | 写 `quickId=1/2/3`，立即重发查询 |
 | 排序 | 默认 `descs=taxAmount`；可改 `ascs/descs`，`quickId` 有值时禁用 |
-| 每页条数 | UI 可选 5/10/20/100；已实测 100 条写入 `size=100`，四个页签均生效 |
+| 每页条数 | UI 可选 5/10/20/100；100 条写入 `size=100`，四个页签均生效 |
 | 含税开关 | 前端展示切换；切换本身不发请求，点搜索后请求体与响应字段集合不变；服务端同时提供含税与 `OutTax` 字段，前端按开关显示 |
 
 ### 3.2 校验与文案
@@ -423,7 +423,7 @@ def read_list(row):
 
 | 原边界 | 裁决 | 证据/处理 |
 |---|---|---|
-| `getSaleAreaInfoByAreaType/pv1740` 参数未确认 | **已闭环** | 源码是筛选面板“区域”控件的真实调用；UI 选“一环区域”抓到 `{providerId:3364,warehouseId:"",areaTypeList:[1]}` → `40001`。 |
+| `getSaleAreaInfoByAreaType/pv1740` 参数未确认 | **已闭环** | 源码是筛选面板“区域”控件的真实调用；选“一环区域”请求体为 `{providerId:<当前账号公司id>,warehouseId:"",areaTypeList:[1]}` → `40001`。 |
 | `/operateSale/getDrugInfoByDrugCode/v483` 当前 host 404 | **不适用，已移出主链路** | 该接口只是共享 API 模块导出别名 `Nx`，本页 chunk 与抓包无调用点；不纳入出库统计 PRO 契约。 |
 | 当前导出任务均 `fileStatus=0` | **契约已闭环，终态按轮询确定** | 实测提交时 `estimateTime` 约 3 天后，但它只是服务端队列预估，不是固定完成时间。应持续轮询 `task/pv583`，以 `fileStatus=1 && url` 为完成条件，可能提前完成。生产 `Cu()` 恒 false，前端阈值覆盖不可用；异步提交、任务列表、进行中密码报错均实测。 |
 | 终态密码/下载/解密用共享 `type=58` 样本 | **已闭环** | 共享任务中心机制与出库统计相同；已完成任务真实 API 密码、zip 下载、内层 Office 解密、xlsx 校验均通过。 |

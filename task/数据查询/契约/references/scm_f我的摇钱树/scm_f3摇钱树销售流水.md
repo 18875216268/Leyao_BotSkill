@@ -127,7 +127,7 @@
 | id 组 | `provDrugCode` / `drugId` / `compCode` / `wholesaleId` / `wsParentid` | 商品编码 / 药品id / 本公司编码 / 活动id / 父活动（0=无） |
 | 药店与区域 | `storetitle` / `storeId` / `drugstoreBranchId` / `province` / `city` / `district` / `areaCode` / `areaId` | 区域为**中文字符串**（如「湖南省/常德市/石门县」），与筛选用 code 不同 |
 | 供应商 | `erpProviderName` / `drugProviderId` / `wsProviderId` / `providerId` | 药品供应商（如「摇钱树权限机构」，名称随账号）；`providerId` 实为配送商 id |
-| 配送商 | `deliverProviderName` | 如「央拓医药」 |
+| 配送商 | `deliverProviderName` | 名称随账号 |
 | 来源 | `op` | **实测「交易」**（字典见 §4） |
 | 活动类型 | `wholesaleType` / `wholesaleTypeDesc` | `7` → **「药惠拼（拼团）」**（字典见 §4） |
 | 签收单 | `autographUrl` | URL 或空串 |

@@ -95,7 +95,7 @@
 {
   "groupEnum": "DAY",
   "startTime": 1793894400, "endTime": 1794499199,
-  "subType": [], "wholesaleTypes": [], "areaCode": [], "warehouse": 11501,
+  "subType": [], "wholesaleTypes": [], "areaCode": [], "warehouse": <主仓warehouseCode>,
   "pageNo": 1, "pageSize": 10
 }
 ```
@@ -107,7 +107,7 @@
 | 选择区域 | `areaCode` | int[] | 省/市/区码数组，级联源 R16 |
 | **活动类型** | **`subType`** | int[] | 值域 R14（`getSubType`） |
 | **药店类型** | **`wholesaleTypes`** | int[] | 值域同 R14；**名字易误解，它管的是药店类型** |
-| 分仓 | `warehouse` | int | R15 的 `warehouseCode`（`11501` 重庆仓 / `11502` 央拓虚拟仓） |
+| 分仓 | `warehouse` | int | R15 的 `warehouseCode`（`<主仓warehouseCode>` 主仓 / `<虚拟仓warehouseCode>` 虚拟仓） |
 | 药店名称 | `storeName` | str | **仅按药店统计**，模糊 |
 
 > 三个筛选参数**相互独立**：活动类型=`subType`、药店类型=`wholesaleTypes`、分仓=`warehouse`。源码 state 为 `{groupEnum, areaCode:[], subType:[], storeName:"", warehouse:void 0, wholesaleTypes:[]}`。
@@ -194,7 +194,7 @@
 ```json
 {
   "totalData":     {"name": "...", "type": "line", "data": [{"col": "2026-11-06", "value": 1828404.09}]},
-  "list":          [{"name": "重庆仓", "type": "line", "data": [...]}, {"name": "央拓虚拟仓", ...}],
+  "list":          [{"name": "主仓", "type": "line", "data": [...]}, {"name": "虚拟仓", ...}],
   "newStoreData":  {"name": "...", "type": "line", "data": [...]},
   "instrumentData": null
 }
@@ -202,19 +202,19 @@
 
 | 维度 | 端点 | 填充槽位 | `totalData.name` 实测 |
 |---|---|---|---|
-| 销售数据 | `suppliersTotalAmount` | `totalData` + `list`(2 条分仓) | 央拓医药采购总金额 |
-| 销售数据 | `suppliersNetPurchase` | `totalData` + `list` | 央拓医药净采购总额 |
-| 销售数据 | `suppliersSalesOrder` | `totalData` + `list` | 央拓医药销售订单 |
-| 销售数据 | `suppliersPStore` | `totalData` + `list` | 央拓医药采购药店 |
+| 销售数据 | `suppliersTotalAmount` | `totalData` + `list`(2 条分仓) | 本公司采购总金额 |
+| 销售数据 | `suppliersNetPurchase` | `totalData` + `list` | 本公司净采购总额 |
+| 销售数据 | `suppliersSalesOrder` | `totalData` + `list` | 本公司销售订单 |
+| 销售数据 | `suppliersPStore` | `totalData` + `list` | 本公司采购药店 |
 | 销售数据 | `suppliersNewPStore` | **`newStoreData`**（totalData/list 为 null） | 新增采购药店 |
-| 销售数据 | `suppliersDrugNum` | `totalData` + `list` | 央拓医药动销品种数 |
-| 优惠数据 | `suppliersPlatformDiscountAmount` | 仅 `totalData` | 央拓医药专享补贴金额 |
-| 优惠数据 | `suppliersTotalCouponsAmount` | 仅 `totalData` | 央拓医药商家优惠券金额 |
-| 优惠数据 | `suppliersCouponsNum` | 仅 `totalData` | 央拓医药商家优惠券数量 |
-| 退款数据 | `suppliersRefundAmount` | 仅 `totalData` | 央拓医药商家客户退款金额 |
+| 销售数据 | `suppliersDrugNum` | `totalData` + `list` | 本公司动销品种数 |
+| 优惠数据 | `suppliersPlatformDiscountAmount` | 仅 `totalData` | 本公司专享补贴金额 |
+| 优惠数据 | `suppliersTotalCouponsAmount` | 仅 `totalData` | 本公司商家优惠券金额 |
+| 优惠数据 | `suppliersCouponsNum` | 仅 `totalData` | 本公司商家优惠券数量 |
+| 退款数据 | `suppliersRefundAmount` | 仅 `totalData` | 本公司商家客户退款金额 |
 
 - 折线点结构统一为 `{col, value}`：`col` 是标签（天=日期、周=`2026年第45周`、月=`2026年11月`、区域=省名），`value` 是数值。
-- `list[]` 是**分仓拆分**（重庆仓 / 央拓虚拟仓两条线），只有 5 个销售指标给；优惠/退款类与 `NewPStore` 为 `null`。
+- `list[]` 是**分仓拆分**（主仓 / 虚拟仓两条线），只有 5 个销售指标给；优惠/退款类与 `NewPStore` 为 `null`。
 - `instrumentData` 本次全部 `null`，未见填充场景。
 - **按药店统计（PHARMACY）没有维度图**，不要调这 10 个端点。
 
@@ -232,7 +232,7 @@
 | 接口 | 请求体 | 返回 |
 |---|---|---|
 | R14 `getSubType` | `{}` | `{"0":"零售单体","1":"第三终端","2":"连锁总部（批零一体）","3":"连锁加盟","4":"连锁总部（纯连锁）","5":"商业公司","6":"民营医院","8":"医疗器械经营店"}` |
-| R15 `getWarehouseList` | `{}` | `[{id, whName:"重庆仓", warehouseCode:11501, isMasterWarehouse:1}, {whName:"央拓虚拟仓", warehouseCode:11502, ...}]` |
+| R15 `getWarehouseList` | `{}` | `[{id, whName:"主仓", warehouseCode:<主仓warehouseCode>, isMasterWarehouse:1}, {whName:"虚拟仓", warehouseCode:<虚拟仓warehouseCode>, ...}]` |
 | R16 `getChildAreas` | `{"parentId": 0}` | `[{area_code:"11", area_name:"北京市"}, ...]`（逐级传父级 `area_code`） |
 
 > `getSubType` 同时供「活动类型」(`subType`) 与「药店类型」(`wholesaleTypes`) 两个下拉；两个参数值域相同但**分开传**。
@@ -293,7 +293,7 @@ E1 常规导出请求体（时间按统计周期换算，筛选留空=全量）�
 | `groupEnum` | `DAY` 按天 / `WEEK` 按周 / `MONTH` 按月 / `AREA` 按区域 / `ACTIVITY` 按活动类型 / `PHARMACY` 按药店 |
 | `subType`（活动类型）/ `wholesaleTypes`（药店类型） | `0` 零售单体 / `1` 第三终端 / `2` 连锁总部（批零一体）/ `3` 连锁加盟 / `4` 连锁总部（纯连锁）/ `5` 商业公司 / `6` 民营医院 / `8` 医疗器械经营店 |
 | 主表 `key` | 天 `"2026-11-06"` / 周 `"2026年第45周"` / 月 `"2026年11月"` / 区域 省名 |
-| `warehouse` | `11501` 重庆仓 / `11502` 央拓虚拟仓（动态取 R15） |
+| `warehouse` | `<主仓warehouseCode>` 主仓 / `<虚拟仓warehouseCode>` 虚拟仓（动态取 R15） |
 | `ex` | `NewSaleReportNested` |
 | 时间 | **Unix 秒时间戳**（`startTime`/`endTime`） |
 

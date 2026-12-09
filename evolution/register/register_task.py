@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 import argparse
+import ast
 import json
 import re
 import sys
@@ -71,6 +72,19 @@ def _board_questions(board: str) -> list[str]:
     return list(dict.fromkeys(out))[:20]
 
 
+def _has_actions(path: Path) -> bool:
+    """导航型执行器（ACTIONS 为空）不注册为可执行单元，避免召回指向无 action 的死链。"""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception:
+        return True
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "ACTIONS" for t in n.targets):
+            return isinstance(n.value, ast.Dict) and bool(n.value.keys)
+    return False   # 无 ACTIONS 声明＝导航型执行器
+
+
 def collect_executors() -> list:
     """执行器 → 语义单元：继承板块 main.md §2 的业务问法作为 trigger。
 
@@ -82,6 +96,8 @@ def collect_executors() -> list:
     scripts = TASK / "数据查询" / "契约" / "scripts"
     cache: dict[str, list[str]] = {}
     for f in sorted(scripts.rglob("*执行器.py")):
+        if not _has_actions(f):
+            continue
         text = f.read_text(encoding="utf-8", errors="replace")
         doc = re.search(r'DOC\s*=\s*["\']([^"\']+)', text)
         name = doc.group(1).replace(".md", "") if doc else f.stem

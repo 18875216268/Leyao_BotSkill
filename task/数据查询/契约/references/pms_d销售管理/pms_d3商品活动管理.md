@@ -178,8 +178,8 @@
 | `approval` | 批准文号 | string | 如 `国药准字H20093819` |
 | `factory` | 厂家 | string | 模糊 |
 | `enterprise` | 厂牌营销方 | string | |
-| `contactor` | 品种负责人 | int | **userId 数字**（实测"张琼宁"→`44871`）；数据源 **R20** `getChildrenValidUser(userType=contactor)` |
-| `operator` | 运营负责人 | int | **userId 数字**（实测"张丹"→`1001`）；数据源 **R20**（userType=operator） |
+| `contactor` | 品种负责人 | int | **userId 数字**（动态取候选）；数据源 **R20** `getChildrenValidUser(userType=contactor)` |
+| `operator` | 运营负责人 | int | **userId 数字**（动态取候选）；数据源 **R20**（userType=operator） |
 | `bpManager` | 厂牌项目经理 | int | **userId 数字**；数据源 **R21** `bpManagerChooseListWithSubUser` |
 | `busiFlag` | 业务类型 | string | 见 §5.4 |
 | `checkFlag` | 考核品种 | int | **页面默认 `1`**（只看考核品种，源码 `st()` 确认）；要全部品种须显式置 `""`。注意：默认 `1` 会窄化范围，实测两者均置 1 时曾导空，见 §4 踩坑 |
@@ -410,7 +410,7 @@
 
 | 场景 | 默认参数 |
 |---|---|
-| 平台店铺 | `providerId` = 当前账号店铺（单公司自动确定，如 3364；多公司需用户指定） |
+| 平台店铺 | `providerId` = 当前账号店铺（单公司自动确定；多公司需用户指定） |
 | 活动状态 | `wholesaleStatus: 5`（进行中） |
 | 考核品种 | `checkFlag: 1`（是） |
 | 活动类型 | 默认**一口价** → 走 E1；`tabType`/二级选项均不设 = 该类型全部 |
@@ -420,19 +420,19 @@
 
 ##### 4.2 基础筛选项 → 参数映射（三套导出通用，来源 §2.3）
 
-> ⚠️ **动态下拉选的是 ID/数字值，不是界面显示名**（2026-11-17 浏览器实测）：用户看到"张琼宁"，传给接口的是 `contactor:44871`（userId）；看到"集采维价"传 `specialFlag:3`。**必须从下拉数据源取 ID 填入，禁止把显示名当值传**。下拉数据源接口见 §2.5（R18-R24），多数在页面加载时已缓存，点击时不一定发新请求。
+> ⚠️ **动态下拉选的是 ID/数字值，不是界面显示名**：用户看到姓名，传给接口的是 `contactor:<userId>`；看到"集采维价"传 `specialFlag:3`。**必须从下拉数据源取 ID 填入，禁止把显示名当值传**。下拉数据源接口见 §2.5（R18-R24），多数在页面加载时已缓存，点击时不一定发新请求。
 
 | 用户筛选项 | 参数 | 取值（实测） | 动态下拉数据源 |
 |---|---|---|---|
-| 平台店铺 | `providerId` | 店铺 ID（单公司自动确定，如 `3364`；选当前店不改变） | R18 `getSubProviderList` |
+| 平台店铺 | `providerId` | 店铺 ID（单公司自动确定；选当前店不改变） | R18 `getSubProviderList` |
 | 活动ID | `wholesaleId` | 精确 | 手输 |
 | 活动状态 | `wholesaleStatus` | `5`进行中/`0`待开始/`3`已下架/`4`缺货下架（UI 实测四项） | 静态 |
 | 商品 | `drugKeyword` | 关键词（placeholder"商品名称/药师帮ID"） | R19 `goodsOption`（模糊搜索） |
 | 药师帮ID | `provDrugCode` | 编码 | 手输/商品下拉 |
 | 批准文号 / 厂家 / 厂牌营销方 | `approval` / `factory` / `enterprise` | 文本 | 手输 |
-| 品种负责人 | `contactor` | **userId 数字**，实测"张琼宁"→`44871` | R20 `getChildrenValidUser(userType=contactor)` |
-| 运营负责人 | `operator` | **userId 数字**，实测"张丹"→`1001` | R20（userType=operator） |
-| 厂牌项目经理 | `bpManager` | **userId 数字**，实测"杨燕念"等 | R21 `bpManagerChooseListWithSubUser` |
+| 品种负责人 | `contactor` | **userId 数字**（动态取候选） | R20 `getChildrenValidUser(userType=contactor)` |
+| 运营负责人 | `operator` | **userId 数字**（动态取候选） | R20（userType=operator） |
+| 厂牌项目经理 | `bpManager` | **userId 数字**（动态取候选） | R21 `bpManagerChooseListWithSubUser` |
 | 业务标签（界面显示集采/普品/控销） | `busiFlag` | `5`普品/`3`集采（实测"普品"→`5`）；**不是** `leyoTagIdList` | 静态枚举 §5.4 |
 | 考核品种 | `checkFlag` | 页面默认 `1`（只看考核品种）；全部品种置 `""` | 静态 |
 | 链接类型 / 定价模式 / 定价状态 / 定价异常类型 | `linkFlagList`/`pricingStatusList`/`abnPricingTypeList` 等 | 见 §5；定价异常类型候选 R11/R23 | 筛选型下拉（本地过滤） |
@@ -445,11 +445,11 @@
 | 控件类型 | 筛选项 | 如何取值 | 如何传参 |
 |---|---|---|---|
 | **纯输入框** | 活动ID、药师帮ID（`商品名称/药师帮ID`）、批准文号、厂家、厂牌营销方 | 用户直接输入文本 | 活动ID→`wholesaleId`；药师帮ID框→`drugKeyword`（**不是** `provDrugCode`）；其余→对应文本字段 |
-| **静态下拉**（页面加载缓存，点击不触发 XHR） | 平台店铺、活动状态、商品、品种负责人、运营负责人、厂牌项目经理、业务标签、考核品种、预估负利润、维价类型 | 点开选一项；候选值为 **ID 数字/枚举**（非显示名） | 见上表各参数；如"张琼宁"→`contactor:44871`、"普品"→`busiFlag:5`、`wholesaleStatus` 5/0/3/4、`specialFlag` 0/2/3/6 |
+| **静态下拉**（页面加载缓存，点击不触发 XHR） | 平台店铺、活动状态、商品、品种负责人、运营负责人、厂牌项目经理、业务标签、考核品种、预估负利润、维价类型 | 点开选一项；候选值为 **ID 数字/枚举**（非显示名） | 见上表各参数；负责人姓名→`contactor:<userId>`、"普品"→`busiFlag:5`、`wholesaleStatus` 5/0/3/4、`specialFlag` 0/2/3/6 |
 | **筛选型下拉**（filterable，本地过滤候选、非真远程） | 链接类型、定价模式、定价状态、定价异常类型 | 输入关键字→**本地过滤**已缓存候选（如输"成本"→成本异常/成本偏高），无 XHR | 见 §5；`abnPricingTypeList`/`pricingStatusList` 等数组 |
 | **多级标签选择**（两大组并列多选，R22 供数） | 标签筛选 | 点"集团自定义标签"/"子公司自定义标签"→触发 R22→从 `leyoTags`/`provTags` 取 `tagId` | `leyoTagIdList:[tagId...]` / `provTagIdList:[tagId...]` |
 
-> **端到端传参铁证（2026-11-17）**：① 标签筛选用真实 `tagId`（`leyoTagIdList:[7]`、`provTagIdList:[178]`）导出得 136 行（全量 6607 行），筛选确实生效；② 组合筛选（活动状态=已下架 `wholesaleStatus:3` + 品种负责人=张琼宁 `contactor:44871` + 维价=集采 `specialFlag:3`）三项均正确进入导出 body；③ 维价 UI 四项全实测：无→`0`、集团→`2`、集采→`3`、采购→`6`。**自定义筛选与自定义导出链路全通**。
+> **端到端传参铁证**：① 标签筛选用真实 `tagId`（`leyoTagIdList`/`provTagIdList`）时导出行数小于全量，筛选确实生效；② 组合筛选（活动状态=已下架 `wholesaleStatus:3` + 品种负责人 `contactor:<userId>` + 维价=集采 `specialFlag:3`）三项均正确进入导出 body；③ 维价 UI 四项：无→`0`、集团→`2`、集采→`3`、采购→`6`。**自定义筛选与自定义导出链路全通**。
 
 ##### 4.3 活动类型二级选项 → 参数
 

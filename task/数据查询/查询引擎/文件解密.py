@@ -342,11 +342,23 @@ if __name__ == "__main__":
     import json
     import sys
     from pathlib import Path
-    if len(sys.argv) < 3:
-        print("用法: python 文件解密.py <文件路径> <密码> [输出目录]")
+    usage = "用法: python 文件解密.py <文件路径> <密码> [输出目录]"
+    argv = sys.argv[1:]
+    if not argv or argv[0] in ("-h", "--help"):
+        print(usage)
+        raise SystemExit(0)
+    if len(argv) < 2:
+        print(json.dumps({"ok": False, "error": "BAD_ARGS", "message": usage},
+                         ensure_ascii=False))
         raise SystemExit(2)
-    p = Path(sys.argv[1])
-    pw = sys.argv[2]
-    od = sys.argv[3] if len(sys.argv) > 3 else str(p.parent / "decrypted")
-    r = process(p.read_bytes(), od, p.name, pw)
+    p = Path(argv[0])
+    if not p.is_file():
+        print(json.dumps({"ok": False, "error": "FILE_NOT_FOUND",
+                          "message": f"文件不存在: {p}",
+                          "hint": "检查路径；导出包须先下载到本地再解密"},
+                         ensure_ascii=False))
+        raise SystemExit(2)
+    od = argv[2] if len(argv) > 2 else str(p.parent / "decrypted")
+    r = process(p.read_bytes(), od, p.name, argv[1])
     print(json.dumps(r, ensure_ascii=False, indent=2))
+    raise SystemExit(0 if r.get("ok") else 1)

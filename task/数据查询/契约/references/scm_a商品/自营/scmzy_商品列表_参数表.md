@@ -112,7 +112,7 @@
 | `munit` | 最小单位 | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmPack` | — | str | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `deliverType` | 配送方式 | int | — | — | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| `warehouseCode` | 发货仓编码 | int | `11501` | 请填写数字 | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| `warehouseCode` | 发货仓编码 | int | `<当前账号仓库code>` | 请填写数字 | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | `strictPrice` | 严格价格 | null | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmAreaType` | — | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmType` | — | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -240,7 +240,7 @@
 | `preSaleType` | 预售类型 | int | — | — | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
 | `deliverTime` | 送达时间 | str | `` | — | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
 | `deliveryProviderId` | 配送商id | int | `` | — | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| `warehouseCode` | 发货仓编码 | int | `11501` | — | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| `warehouseCode` | 发货仓编码 | int | `<当前账号仓库code>` | — | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | `customerType` | 活动可见范围 | int | `0` | — | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
 | `virtualType` | 虚拟类型 | int | — | — | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | `isRestrict` | 是否控销 | int | `0` | — | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
@@ -366,7 +366,7 @@
 | `munit` | 最小单位 | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmPack` | — | str | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `deliverType` | 配送方式 | int | — | — | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| `warehouseCode` | 发货仓编码 | int | `11501` | 请填写数字 | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| `warehouseCode` | 发货仓编码 | int | `<当前账号仓库code>` | 请填写数字 | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | `strictPrice` | 严格价格 | null | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmAreaType` | — | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmType` | — | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -502,7 +502,7 @@
 | `munit` | 最小单位 | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmPack` | — | str | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `deliverType` | 配送方式 | int | — | — | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| `warehouseCode` | 发货仓编码 | int | `11501` | 请填写数字 | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| `warehouseCode` | 发货仓编码 | int | `<当前账号仓库code>` | 请填写数字 | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | `strictPrice` | 严格价格 | null | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmAreaType` | — | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `tcmType` | — | int | — | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
