@@ -1,5 +1,5 @@
 -- 数据快照 v2.0（由 重构建库.py --dump 生成；fts_concept 由触发器自动重建）
--- generated_at: 2026-12-09T09:48:26+08:00
+-- generated_at: 2026-12-09T10:31:52+08:00
 BEGIN;
 DELETE FROM systems;
 INSERT INTO systems(id,name,login,base) VALUES('bi','观远 BI','auth/bi_0登录器.py','https://bi.leyopharm.com');
@@ -17,8 +17,8 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_bi_b6摇钱树经营分析看板','bi','摇钱树经营分析看板','摇钱树经营分析看板','仅摇钱树','https://bi.leyopharm.com/page/vfab00567d6564534a037484','references/bi_b摇钱树/bi_b6摇钱树经营分析看板.md','scripts/bi_b摇钱树/bi_b6摇钱树经营分析看板执行器.py','sha1:ade8a1cfcf56b79e3eccda94b1775f56dd3d7d6d','sha1:76d9cc44e2a1a89d2b65febab80e158f6ae7720b');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_ly_b1云智库API','ly','乐药云智库','云智库API','通用','https://leyohrai.helplook.net/','references/ly_b云智库/ly_b1云智库API.md','scripts/ly_b云智库/ly_b1云智库API执行器.py','sha1:9ee4d2a1d29711161feacbaa6bf034e5b890d22b','sha1:92e4cdb7be297e91fdfbdfae999710a8aa9fc9f8');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c1促销费用管理','pms','促销费用管理','促销费用管理','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c1促销费用管理.md','scripts/pms_cTMS/pms_c1促销费用管理执行器.py','sha1:0eb769b5668d435e152123cb34dafd43534ee3ab','sha1:f47a0b3476828e2aa5e198fb2cef415c54d0ab9c');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c2促销活动管理','pms','促销活动管理','促销活动管理','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c2促销活动管理.md','scripts/pms_cTMS/pms_c2促销活动管理执行器.py','sha1:cccf2bba07b7b59c8a61ce8d6f8a8d49d49f9c8a','sha1:d82a80e29afaebc865b84b5438014220ae1fdf78');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c3优惠券统计','pms','优惠券统计','优惠券统计','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c3优惠券统计.md','scripts/pms_cTMS/pms_c3优惠券统计执行器.py','sha1:c4fa8c7bf3cac40b4268f8ec1f9601109c5c3213','sha1:e66e16a256cf7444f0488c4ad9493aa552597f43');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c2促销活动管理','pms','促销活动管理','促销活动管理','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c2促销活动管理.md','scripts/pms_cTMS/pms_c2促销活动管理执行器.py','sha1:34b60c5c7460abbeba6f313f4021cc5e32ed4367','sha1:d82a80e29afaebc865b84b5438014220ae1fdf78');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c3优惠券统计','pms','优惠券统计','优惠券统计','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c3优惠券统计.md','scripts/pms_cTMS/pms_c3优惠券统计执行器.py','sha1:95653e97e4c93971bedf2d669ac9fd5c5ee93d29','sha1:4b496ca712d18ca1620c82603868fcecfc578b48');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d1出库统计PRO','pms','出库统计 PRO','出库统计PRO','仅自营','https://pms.ysbang.cn/#/sales-management/sales-statistics-pro/main','references/pms_d销售管理/pms_d1出库统计PRO.md','scripts/pms_d销售管理/pms_d1出库统计PRO执行器.py','sha1:943dc5c4aebbebeb249b6c461b5781a630588db5','sha1:b8351cc6841be9d036659562d1754e19274e2f94');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d2促销毛利管理','pms','促销毛利管理','促销毛利管理','仅自营','https://pms.ysbang.cn/#/sales-management/promotion-profit-monitor/list','references/pms_d销售管理/pms_d2促销毛利管理.md','scripts/pms_d销售管理/pms_d2促销毛利管理执行器.py','sha1:debdd35a4035a927136fff850b18b72b6cd5b1eb','sha1:b8caffcb9b09568eb2eb5857444f10fb463f0ccd');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d3商品活动管理','pms','商品活动管理','商品活动管理','仅自营','https://pms.ysbang.cn/#/sales-management/goods-activity-manage','references/pms_d销售管理/pms_d3商品活动管理.md','scripts/pms_d销售管理/pms_d3商品活动管理执行器.py','sha1:255dfbb7ebcde527751c41758f6988db508ee5fb','sha1:7d05c57c6d531a7c962c4c29394a2510f3369c44');
@@ -10744,8 +10744,8 @@ INSERT INTO stopword(word) VALUES('最近');
 INSERT INTO stopword(word) VALUES('目前');
 DELETE FROM meta;
 INSERT INTO meta(k,v) VALUES('schema_version','2.1');
-INSERT INTO meta(k,v) VALUES('data_checksum','sha256:5e935605521209f63781d000757a729ac7eb61478873d6f0e20ab5e72ae9cb4d');
-INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T09:48:25+08:00');
+INSERT INTO meta(k,v) VALUES('data_checksum','sha256:94b49cae2b5c00cd22d264760af7f1d25efab046a893531c8fe099731a45bdbf');
+INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T10:31:51+08:00');
 INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 48, "card": 799, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3361, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
 INSERT INTO meta(k,v) VALUES('build_tool_version','重构建库.py/2.0');
 COMMIT;

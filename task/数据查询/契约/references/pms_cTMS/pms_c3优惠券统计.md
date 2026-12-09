@@ -115,7 +115,7 @@
 3. POST `/operation-service/promotion-activity-export-task/list`，body 带 `fileType:207`，找到该任务，`fileStatus` 完成后取 `url` 下载
 
 ##### 场景 3：查优惠券使用统计
-1. POST `/pms_operation/web/coupon/couponStatisticsTable/pv1070`（明细表）和 `query/pv1070`（汇总卡），body = 统计模板（见 03 文档）
+1. POST `/pms_operation/web/coupon/couponStatisticsTable/pv1070`（明细表）和 `couponStatisticsTotal/pv1070`（汇总卡），body = 统计模板（见 03 文档）
 2. 表字段 `couponName`/`taxAmount`/`orderNum`/`discount` 等
 
 ##### 6. 统一错误码表（源码 module 79851 `S`，已确认）
