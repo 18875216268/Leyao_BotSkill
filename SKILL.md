@@ -24,6 +24,7 @@ version: 3.1.2
 |---|---|
 | 问口径 / 找工具 / 走链路 | 本文 §3 调用链 + `references/commands.md` |
 | 业务名词 / 英文标识 / 字段含义「是什么」 | `python -S task/数据查询/查询引擎/检索.py "<词>" --json`（命中即带定义 + 英文 + 关联字段；未命中再走 recall） |
+| 导出包解密 / 加密 Excel / 解压密码 | `python task/数据查询/查询引擎/文件解密.py <文件> <密码> [输出目录]`（**不要加 `-S`**：跳过 site-packages 会让 WinZip AES/OOXML 的可选依赖失效）；agent 直接 import 时 `detect/decrypt_blob/process`，支持 ZipCrypto（标准库）/WinZip AES（pyzipper）/OOXML（msoffcrypto） |
 | 真实取数 / 执行操作 | 本文 §4 模块全景 + `references/commands.md` |
 | 具体命令怎么敲 | `references/commands.md` |
 | 数据放哪、用户区怎么覆盖 | `references/data-boundary.md` |
@@ -101,6 +102,7 @@ version: 3.1.2
 | 接口字段名 / 参数名 | `task/数据查询/契约/references/<板块>/` 原文 |
 | 字段索引与 ID 映射 | 用户区 `data/index/`（由 `初始化.py` 生成） |
 | 字段中文名 | `task/数据查询/查询引擎/反查字段中文名.py` |
+| 导出包解密逻辑（单一权威） | `task/数据查询/查询引擎/文件解密.py`（CLI + import 两用；写授权判定在 `执行器核心.py::is_write_action`） |
 
 ## 按需参考（何时读哪份）
 

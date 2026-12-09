@@ -10,7 +10,7 @@
 支持的加密类型（detect 返回 kind）：
 - plain       : 未加密的原始 xlsx / zip
 - zipcrypto   : 标准 PKZIP 传统加密（flag_bits & 0x1）。PMS 导出包实测为此类。
-- aes-zip     : WinZip AES（method=99 / extra 0x9901）。本机无 pyzipper 时给出明确提示。
+- aes-zip     : WinZip AES（method=99 / extra 0x9901）。pyzipper 可选依赖，缺失时明确报错。
 - ooxml       : OOXML 文档级加密（OLE Compound File，msoffcrypto 可解）。
 - unknown     : 无法识别。
 
@@ -25,13 +25,20 @@ import os
 import re
 import zipfile
 
-# msoffcrypto 是可选依赖：缺失时 ooxml 分支降级为明确错误，不影响 zipcrypto 主链路。
+# 可选依赖：缺失时对应分支给出明确错误码，不影响 ZipCrypto 主链路。
 try:
     import msoffcrypto  # type: ignore
     _HAS_MSOFF = True
 except Exception:  # pragma: no cover - 环境相关
     msoffcrypto = None  # type: ignore
     _HAS_MSOFF = False
+
+try:
+    import pyzipper  # type: ignore
+    _HAS_PYZIPPER = True
+except Exception:  # pragma: no cover - 环境相关
+    pyzipper = None  # type: ignore
+    _HAS_PYZIPPER = False
 
 
 def safe_filename(name: str) -> str:
@@ -117,6 +124,42 @@ def decrypt_zipcrypto(raw: bytes, password: str) -> dict:
             out["ok"] = bool(out["members"]) and all(m["ok"] for m in out["members"])
             if not out["ok"] and not any(m.get("error") == "BAD_PASSWORD" for m in out["members"]):
                 out["error"] = "PARTIAL_FAILURE"
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {e}"
+    return out
+
+
+def decrypt_aes_zip(raw: bytes, password: str) -> dict:
+    """解密 WinZip AES 加密 zip（method=99 / extra 0x9901），逐成员隔离错误。
+
+    pyzipper 为可选依赖；缺失时返回 AES_ZIP_NEEDS_PYZIPPER，不静默失败。
+    返回 {ok, kind, members:[{name, data, ok, error}], error}
+    """
+    out = {"ok": False, "kind": "aes-zip", "members": [], "error": None}
+    if not _HAS_PYZIPPER:
+        out["error"] = "AES_ZIP_NEEDS_PYZIPPER"
+        return out
+    if password is None:
+        out["error"] = "NO_PASSWORD"
+        return out
+    pwd = password.encode("utf-8") if isinstance(password, str) else password
+    try:
+        with pyzipper.AESZipFile(io.BytesIO(raw), "r") as zf:
+            zf.setpassword(pwd)
+            for i in zf.infolist():
+                if i.is_dir():
+                    continue
+                try:
+                    data = zf.read(i)
+                    out["members"].append({"name": safe_filename(i.filename), "data": data, "ok": True})
+                except Exception as e:
+                    msg = str(e).lower()
+                    code = "BAD_PASSWORD" if ("password" in msg or "decrypt" in msg) else "MEMBER_ERROR"
+                    out["members"].append({"name": safe_filename(i.filename), "data": None,
+                                           "ok": False, "error": code})
+        out["ok"] = bool(out["members"]) and all(m["ok"] for m in out["members"])
+        if not out["ok"] and not any(m.get("error") == "BAD_PASSWORD" for m in out["members"]):
+            out["error"] = "PARTIAL_FAILURE"
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {e}"
     return out
@@ -224,8 +267,20 @@ def decrypt_blob(raw: bytes, password: str | None) -> dict:
                               "xlsx": verify_xlsx(dec["data"]) if dec["ok"] else None}]
         return result
 
-    # aes-zip / unknown
-    result["error"] = "AES_ZIP_NEEDS_PYZIPPER" if d["kind"] == "aes-zip" else "UNSUPPORTED_ENCRYPTION"
+    if d["kind"] == "aes-zip":
+        dec = decrypt_aes_zip(raw, password)
+        for m in dec["members"]:
+            m2 = {"name": m["name"], "data": m.get("data"), "ok": m.get("ok", False),
+                  "error": m.get("error")}
+            if m2["data"] is not None:
+                m2["xlsx"] = verify_xlsx(m2["data"])
+            result["members"].append(m2)
+        result["ok"] = dec["ok"]
+        member_errors = [m.get("error") for m in result["members"] if m.get("error")]
+        result["error"] = dec.get("error") or (member_errors[0] if member_errors else None)
+        return result
+
+    result["error"] = "UNSUPPORTED_ENCRYPTION"
     return result
 
 
@@ -267,9 +322,12 @@ def process(raw: bytes, out_dir, base_name: str, password: str | None) -> dict:
             item_path = out / name          # 未加密：保持原文件名
             role = "unzipped"
         else:
-            if not name.lower().endswith((".xlsx", ".xlsm")):
-                name += ".xlsx"
-            item_path = out / (name.rsplit(".", 1)[0] + ".decrypted.xlsx")
+            # 解密产物保留原扩展名（note.txt 解出来仍是 txt），只在无扩展名时补 .xlsx；
+            # 用 .decrypted 后缀标记来源，避免覆盖同名原文件。
+            stem, dot, ext = name.rpartition(".")
+            if not dot or not stem:
+                stem, ext = name, "xlsx"
+            item_path = out / f"{stem}.decrypted.{ext}"
             role = "decrypted"
         item_path.write_bytes(data)
         result["files"].append({"path": str(item_path), "role": role, "ok": True,
@@ -281,13 +339,14 @@ def process(raw: bytes, out_dir, base_name: str, password: str | None) -> dict:
 
 if __name__ == "__main__":
     # CLI：python 文件解密.py <zip路径> <密码> [输出目录]
+    import json
     import sys
+    from pathlib import Path
     if len(sys.argv) < 3:
         print("用法: python 文件解密.py <文件路径> <密码> [输出目录]")
         raise SystemExit(2)
-    p = sys.argv[1]
+    p = Path(sys.argv[1])
     pw = sys.argv[2]
-    od = sys.argv[3] if len(sys.argv) > 3 else str(Path(p).parent / "decrypted")
-    with open(p, "rb") as f:
-        r = process(f.read(), od, Path(p).name, pw)
-    print(__import__("json").dumps(r, ensure_ascii=False, indent=2))
+    od = sys.argv[3] if len(sys.argv) > 3 else str(p.parent / "decrypted")
+    r = process(p.read_bytes(), od, p.name, pw)
+    print(json.dumps(r, ensure_ascii=False, indent=2))

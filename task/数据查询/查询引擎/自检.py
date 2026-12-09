@@ -31,7 +31,8 @@ REQUIRED = [
 ]
 OPTIONAL = [
     ("openpyxl", "openpyxl", "导出 xlsx 校验"),
-    ("msoffcrypto", "msoffcrypto-tool", "导出 Office 解密"),
+    ("msoffcrypto", "msoffcrypto-tool", "OOXML 文档级解密"),
+    ("pyzipper", "pyzipper", "WinZip AES 加密 zip 解密"),
 ]
 CREDENTIALS = {
     "BI": ("bi_0登录器.py", "%LOCALAPPDATA%\\bi-operations-query\\credential.json"),
