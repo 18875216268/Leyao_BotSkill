@@ -182,7 +182,8 @@
 | 按钮 | 重置/搜索/导出 | — | — | 导出下拉：多公司账号有"当前公司数据"/"所有公司数据" |
 
 ##### 3.2 汇总卡接口
-`POST https://pms.leyopharm.com/pms_operation/web/coupon/query/pv1070`
+`POST https://pms.leyopharm.com/pms_operation/web/coupon/couponStatisticsTotal/pv1070`
+（2026-12-09 UI 实测修正：旧文档写 `query/pv1070` 错误，真实端点为 `couponStatisticsTotal/pv1070`。）
 body = 筛选 + `{ascs:"discount",descs:"",current:1,size:10,token,buildTime}`。
 响应 `data[]` 三行（`typeName`=优惠订单汇总/无优惠订单汇总/所有订单汇总），每行 9 字段：
 | 界面列 | 字段 | 实测示例 |
@@ -301,13 +302,26 @@ body = 筛选 + `{dimension:1|2|3}`（1子公司/2省份/3城市）→ 同步 xl
 
 
 > **汇总卡接口**：`POST /pms_operation/web/coupon/couponStatisticsTotal/pv1070`
-> body 与明细表同模板（需 `startTime`/`endTime`），返回汇总指标。
+> body 与明细表同模板（需 `beginTime`/`endTime`；旧文档误写 `startTime`/`endTime`，2026-12-09 UI 实测修正），返回汇总指标。
 > 实测缺时间报 `42053 起始时间不能为空`（端点有效）。
 
 
 > **必填参数（实测）**：`query` / `page` 不带时间会报 `42053 起始时间不能为空`。
 > 日期格式 `YYYY-MM-DD`，另需 `timeType`（1=支付时间 / 2=出库时间，实测默认 2）。
 > 具体参数名以本页「基准请求体」示例为准（执行器未内置默认，需调用方显式给）。
+
+##### UI 实测完整请求体（2026-12-09，优惠券使用统计 Tab1）
+> 真实登录态点击"搜索"抓包所得，24 字段，可直接作为 Agent 默认模板：
+```json
+{"providerId":"3364","timeType":2,"beginTime":"2026-12-08","endTime":"2026-12-08",
+ "bizTypes":[],"deliverTypesV1070":[],"isInProvince":0,
+ "beginDiscount":"","endDiscount":"","customerName":"","canons":[],"citys":[],"clientTypes":[],
+ "couponName":"","couponId":"","ascs":"discount","descs":"",
+ "current":1,"size":10,"token":"<TOKEN>","buildTime":"<BT>"}
+```
+- 字段映射：`customerName`=客户负责人、`canons/citys`=客户区域(省/市)、`clientTypes`=客户类型、`beginDiscount/endDiscount`=折扣力度区间、`isInProvince`=省内外(0不限)、`deliverTypesV1070`=活动类型。
+- Tab2 地区汇总用 `couponCompony/pv1070`：`providerIds`(数组,非 providerId)+`dimension:2`+同时间/筛选字段。
+- Tab3 券查看用 `couponList/v740`：`status/id/couponName/couponType/expiredType/beginDate/endDate/pageNum/pageSize`（注意用 `beginDate/endDate`、`pageNum/pageSize`，与其它 tab 不同）。
 
 ## 3. 业务操作
 

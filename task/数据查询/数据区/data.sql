@@ -1,5 +1,5 @@
 -- 数据快照 v2.0（由 重构建库.py --dump 生成；fts_concept 由触发器自动重建）
--- generated_at: 2026-12-09T09:28:13+08:00
+-- generated_at: 2026-12-09T09:48:26+08:00
 BEGIN;
 DELETE FROM systems;
 INSERT INTO systems(id,name,login,base) VALUES('bi','观远 BI','auth/bi_0登录器.py','https://bi.leyopharm.com');
@@ -16,9 +16,9 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_bi_b5摇钱树补货建议表','bi','摇钱树补货建议表','摇钱树补货建议表','仅摇钱树','https://bi.leyopharm.com/page/c9d87bf403006451585d7647','references/bi_b摇钱树/bi_b5摇钱树补货建议表.md','scripts/bi_b摇钱树/bi_b5摇钱树补货建议表执行器.py','sha1:31ee1baaf93d74a38a6db65cab9c6e7d8584fbac','sha1:1b46a6fd8d9178df34a3aa4b1e3aa4e058344a59');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_bi_b6摇钱树经营分析看板','bi','摇钱树经营分析看板','摇钱树经营分析看板','仅摇钱树','https://bi.leyopharm.com/page/vfab00567d6564534a037484','references/bi_b摇钱树/bi_b6摇钱树经营分析看板.md','scripts/bi_b摇钱树/bi_b6摇钱树经营分析看板执行器.py','sha1:ade8a1cfcf56b79e3eccda94b1775f56dd3d7d6d','sha1:76d9cc44e2a1a89d2b65febab80e158f6ae7720b');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_ly_b1云智库API','ly','乐药云智库','云智库API','通用','https://leyohrai.helplook.net/','references/ly_b云智库/ly_b1云智库API.md','scripts/ly_b云智库/ly_b1云智库API执行器.py','sha1:9ee4d2a1d29711161feacbaa6bf034e5b890d22b','sha1:92e4cdb7be297e91fdfbdfae999710a8aa9fc9f8');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c1促销费用管理','pms','促销费用管理','促销费用管理','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c1促销费用管理.md','scripts/pms_cTMS/pms_c1促销费用管理执行器.py','sha1:0eb769b5668d435e152123cb34dafd43534ee3ab','sha1:3e07bd2a30610885923549b1ee1c05854f6a7e28');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c2促销活动管理','pms','促销活动管理','促销活动管理','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c2促销活动管理.md','scripts/pms_cTMS/pms_c2促销活动管理执行器.py','sha1:37cc33a0a64a5778aad2dacb0936fb11387d22c0','sha1:97a62fec85a054e21c58b599117c8e6e5bccf773');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c3优惠券统计','pms','优惠券统计','优惠券统计','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c3优惠券统计.md','scripts/pms_cTMS/pms_c3优惠券统计执行器.py','sha1:f7c3e15c6c603dc08b1a833306fb3ae49e23a2d5','sha1:e66e16a256cf7444f0488c4ad9493aa552597f43');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c1促销费用管理','pms','促销费用管理','促销费用管理','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c1促销费用管理.md','scripts/pms_cTMS/pms_c1促销费用管理执行器.py','sha1:0eb769b5668d435e152123cb34dafd43534ee3ab','sha1:f47a0b3476828e2aa5e198fb2cef415c54d0ab9c');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c2促销活动管理','pms','促销活动管理','促销活动管理','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c2促销活动管理.md','scripts/pms_cTMS/pms_c2促销活动管理执行器.py','sha1:cccf2bba07b7b59c8a61ce8d6f8a8d49d49f9c8a','sha1:d82a80e29afaebc865b84b5438014220ae1fdf78');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_c3优惠券统计','pms','优惠券统计','优惠券统计','仅自营','https://pms.ysbang.cn/','references/pms_cTMS/pms_c3优惠券统计.md','scripts/pms_cTMS/pms_c3优惠券统计执行器.py','sha1:c4fa8c7bf3cac40b4268f8ec1f9601109c5c3213','sha1:e66e16a256cf7444f0488c4ad9493aa552597f43');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d1出库统计PRO','pms','出库统计 PRO','出库统计PRO','仅自营','https://pms.ysbang.cn/#/sales-management/sales-statistics-pro/main','references/pms_d销售管理/pms_d1出库统计PRO.md','scripts/pms_d销售管理/pms_d1出库统计PRO执行器.py','sha1:943dc5c4aebbebeb249b6c461b5781a630588db5','sha1:b8351cc6841be9d036659562d1754e19274e2f94');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d2促销毛利管理','pms','促销毛利管理','促销毛利管理','仅自营','https://pms.ysbang.cn/#/sales-management/promotion-profit-monitor/list','references/pms_d销售管理/pms_d2促销毛利管理.md','scripts/pms_d销售管理/pms_d2促销毛利管理执行器.py','sha1:debdd35a4035a927136fff850b18b72b6cd5b1eb','sha1:b8caffcb9b09568eb2eb5857444f10fb463f0ccd');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d3商品活动管理','pms','商品活动管理','商品活动管理','仅自营','https://pms.ysbang.cn/#/sales-management/goods-activity-manage','references/pms_d销售管理/pms_d3商品活动管理.md','scripts/pms_d销售管理/pms_d3商品活动管理执行器.py','sha1:255dfbb7ebcde527751c41758f6988db508ee5fb','sha1:7d05c57c6d531a7c962c4c29394a2510f3369c44');
@@ -353,6 +353,7 @@ INSERT INTO card(doc,action,name) VALUES('d_pms_c1促销费用管理','updatePas
 INSERT INTO card(doc,action,name) VALUES('d_pms_c1促销费用管理','listExportInfoByType','listExportInfoByType');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c1促销费用管理','finish','finish');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c1促销费用管理','label_list','label_list');
+INSERT INTO card(doc,action,name) VALUES('d_pms_c1促销费用管理','label_provider_list','label_provider_list');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','list','list');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','page','page');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','export','export');
@@ -382,6 +383,9 @@ INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','by_goods'
 INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','import_campaigns_template','import_campaigns_template');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','import_blacklist_template','import_blacklist_template');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','multi_company_import_template','multi_company_import_template');
+INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','modify_subsidy','modify_subsidy');
+INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','update_remark','update_remark');
+INSERT INTO card(doc,action,name) VALUES('d_pms_c2促销活动管理','label_provider_list','label_provider_list');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c3优惠券统计','query','query');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c3优惠券统计','page','page');
 INSERT INTO card(doc,action,name) VALUES('d_pms_c3优惠券统计','export','export');
@@ -10740,8 +10744,8 @@ INSERT INTO stopword(word) VALUES('最近');
 INSERT INTO stopword(word) VALUES('目前');
 DELETE FROM meta;
 INSERT INTO meta(k,v) VALUES('schema_version','2.1');
-INSERT INTO meta(k,v) VALUES('data_checksum','sha256:333e265d294553c1a75f741c9565df8b57490728f7df233f96fb51d726a29da0');
-INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T09:28:13+08:00');
-INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 48, "card": 795, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3361, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
+INSERT INTO meta(k,v) VALUES('data_checksum','sha256:5e935605521209f63781d000757a729ac7eb61478873d6f0e20ab5e72ae9cb4d');
+INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T09:48:25+08:00');
+INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 48, "card": 799, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3361, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
 INSERT INTO meta(k,v) VALUES('build_tool_version','重构建库.py/2.0');
 COMMIT;

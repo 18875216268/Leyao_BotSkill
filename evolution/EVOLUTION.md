@@ -193,3 +193,11 @@
 - 新增实测教训入文档：新增活动必填 `activityScopeType`/`availableAmount`（否则 40004），且 goodsItems.erpCode 必须来自费用 `prepare-expense` 的 expenseGoodsRows（否则 40012）。
 - 已知未修（记录不扩大改动面）：执行器 `--path` 显式覆盖调用稳定触发 `'ascii' codec can't encode'`（疑 headers 中文）；本次通过补内置 action 规避，留待专项修复。
 - 索引连锁：新增 5 action 使 eval「ACTIONS 三层守恒」一度 61/62，按官方链路重建后 cards 790→795、stale=false、checksum→`333e265d…`。复验全绿：eval 62/62 strict 59/59、改造校验 ALIGNED、自检就绪、verify 九项一致、integrity ok。报告：`03-结果交付区/tms-frontend-reverse-and-live-test-20261209.md`。
+
+## v3.1.2 补丁 2（2026-12-09）TMS 三板块穷尽式逆向（源码 + 真实 UI 双路）
+- 手段：REA 工作流抓线上 `app.2c6982e4…js` 全部 905 个 chunk → 命中 9 个 TMS 业务包 → 提取 839 条全站路径/68 条 TMS 核心/44 条三板块相关；Playwright 持久化 profile + 用户扫码登录，逐界面点击抓 250 条真实流量。证据固化在 `02-任务执行区/业务学习-20261209/tms-pw/`。
+- 纠正上一轮推断（重要）：上一轮判"`update/v100` 404 ⇒ c2 无编辑接口"，本轮源码+UI 双路证实编辑拆成 2 个专用接口——`modify-config-subsidy-per-box/v100`（改单盒补贴，必填 activityId/configRowId/activityScopeType/discountPerUnit/providerId/wholesaleId/subsidyPlanId）与 `update-remark/v100`（必填 activityId 非 id）；列表"编辑"先调 detail 加载表单不写库。已补 action `modify_subsidy`/`update_remark`。
+- c3 文档纠错：汇总卡端点旧写 `query/pv1070` 错误（真实 `couponStatisticsTotal/pv1070`），`startTime/endTime` 实为 `beginTime/endTime`；补录 UI 实测 24 字段请求体（含 isInProvince/beginDiscount/canons/citys 等 14 个缺失筛选字段），并区分三 tab 参数差异（couponCompony 用 providerIds+dimension:2；couponList 用 beginDate/endDate+pageNum/pageSize）。
+- 精确枚举/规则入 c2 文档 §5.6：客户圈选 userType 3/0/1/2/5、客户类型 9 码、活动类型 9 码、参与活动类型编辑态只读、商品搜索 6 种输入、客户标签两接口辨析（labelList=标签 / provider/list=公司列表）。
+- 执行器动作：c1 +`label_provider_list`(23→24)、c2 +3 action(29→32)。索引 cards 795→799、checksum→`5e935605…`。全套验收绿：eval 62/62 strict 59/59、改造校验 ALIGNED、自检就绪、verify 九项一致。
+- 覆盖度结论：源码 44 条三板块核心路径，执行器现覆盖 41 条；未纳入 3 条均非三板块内（promotion-rule 促销规则 8 条 / coupon/audit 券审核 / policySubsidy 政策补贴审核），待用户定是否扩板块。报告：`03-结果交付区/tms-exhaustive-reverse-20261209.md`。

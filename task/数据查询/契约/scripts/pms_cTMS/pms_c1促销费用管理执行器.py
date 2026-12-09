@@ -105,7 +105,9 @@ ACTIONS = {'list': {'method': 'POST',
             'path': '/operation-service/promotion-expense/finish/v100',
             'content_type': 'json',
             'source': 'pms_c1促销费用管理.md'},
- 'label_list': {'method': 'POST', 'path': '/operation-service/customerLabel/labelList/v100', 'content_type': 'json'}}
+ 'label_list': {'method': 'POST', 'path': '/operation-service/customerLabel/labelList/v100', 'content_type': 'json'},
+ 'label_provider_list': {'method': 'POST', 'path': '/operation-service/customerLabel/provider/list/v100', 'content_type': 'json',
+                         'source': 'pms_c1促销费用管理.md（实测 2026-12-09：标签所属公司候选）'}}
 
 if __name__=="__main__":
     raise SystemExit(main({

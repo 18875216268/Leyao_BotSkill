@@ -373,6 +373,24 @@
 
 **⑤ 端到端闭环实测**：创建（`add` `40001`）→ 查列表（`page` 过滤 `activityName=ai测试`）→ 详情（`detail` 得 `editable/canEnd`）→ 结束（`finish` `40001`）→ 复查 `canEnd=false/editable=false`。**注意**：`update/v100` 实测 404（该端点不存在），活动"编辑"不走独立 update 接口，勿臆造。
 
+##### 5.6 穷尽逆向补记（2026-12-09 二轮，真实 UI 抓包 + 前端 chunk 源码）
+> 证据：`pms-static.ysbang.cn/static/js/app.2c6982e4…js` 共 905 个 chunk；TMS 业务包 c34825/c48822/c94326 等；Playwright 真实登录态逐界面点击抓 250 条流量。
+
+**⑥ 编辑活动的真实接口（纠正⑤的"不臆造"结论——不是没有，是拆成了 2 个专用接口）**：
+- 列表点"编辑" → 前端调 `detail/v100`（body 加 `pageNo/pageSize/includeBaseInfo:true`）加载表单，不写库。
+- 表单内改**单盒补贴金额** → `POST /operation-service/promotion-activity/modify-config-subsidy-per-box/v100`
+  - 必填（源码 c48822 + 实测 40004 确证）：`activityId`、`configRowId`(商品/活动行 id)、`activityScopeType`(1按商品/2按活动)、`discountPerUnit`(新单盒补贴)、`providerId`、`wholesaleId`、`subsidyPlanId`；按商品时附 `erpCode`。
+  - 校验：`wholesaleId` 须 parseInt 成功，否则前端报"活动ID格式不正确"；响应 `noDefaultErrorMsg`。
+- 表单内改**备注** → `POST /operation-service/promotion-activity/update-remark/v100`，必填 `activityId`（**不是 `id`**，实测缺 activityId 报 40004）+ `remark`。
+- 执行器 action：`modify_subsidy` / `update_remark`。
+
+**⑦ 客户圈选精确枚举（编辑表单实测）**：radio `userType`：`3`=全部客户 / `0`=店铺新客户 / `1`=品种新客户 / `2`=自定义标签 / `5`=自定义名单。选 `5` 时显示"自定义名单（Excel）"上传 + "下载名单"。
+**⑧ 客户类型精确码**：`-1`不限 / `0`零售单体 / `1`第三终端 / `2`连锁总部(批零一体) / `3`连锁加盟 / `4`连锁总部(纯连锁) / `5`商业公司 / `6`民营医院 / `8`医疗器械经营店。
+**⑨ 活动类型精确码**：`-1`全部 / `1`一口价 / `4`特价(不可用券) / `5`限时特价(不可用商家券) / `6`限时特价(可用商家券) / `8`批购包邮 / `7`普通拼团 / `71`诊所拼团 / `11`连锁包邮。
+**⑩ 表单只读规则**：编辑态"参与活动类型"是 `readonly-text`（来自关联费用，不可改）；商品行显示"促销数量上限 / 实际促销数量"双值，行内"提前结束"走 `partial-finish`。
+**⑪ 商品搜索框**支持 6 种输入：drugid / SPU编码 / 乐药编码 / 商品编码 / 商品名称 / 厂牌营销方。
+**⑫ 公司候选**：`POST /operation-service/customerLabel/provider/list/v100`（名字迷惑，实测返回公司列表 `[{providerId,name}]`，非标签）→ 执行器 `label_provider_list`。
+
 ---
 
 

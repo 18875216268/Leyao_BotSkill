@@ -128,7 +128,19 @@ ACTIONS = {'list': {'method': 'POST',
  'multi_company_import_template': {'method': 'POST',
                                    'path': '/operation-service/promotion-activity/multi-company-import-template/v100',
                                    'content_type': 'json',
-                                   'source': 'pms_c2促销活动管理.md（实测 2026-12-09：多公司导入模板，返回 xlsx）'}}
+                                   'source': 'pms_c2促销活动管理.md（实测 2026-12-09：多公司导入模板，返回 xlsx）'},
+ 'modify_subsidy': {'method': 'POST',
+                    'path': '/operation-service/promotion-activity/modify-config-subsidy-per-box/v100',
+                    'content_type': 'json',
+                    'source': 'pms_c2促销活动管理.md（源码 c48822 + 实测：活动行内改单盒补贴；必填 activityId/configRowId/activityScopeType/discountPerUnit/providerId/wholesaleId/subsidyPlanId）'},
+ 'update_remark': {'method': 'POST',
+                   'path': '/operation-service/promotion-activity/update-remark/v100',
+                   'content_type': 'json',
+                   'source': 'pms_c2促销活动管理.md（源码 c34825 + 实测：改备注；必填 activityId，非 id）'},
+ 'label_provider_list': {'method': 'POST',
+                         'path': '/operation-service/customerLabel/provider/list/v100',
+                         'content_type': 'json',
+                         'source': 'pms_c2促销活动管理.md（实测 2026-12-09：标签所属公司候选，返回 providerId/name）'}}
 
 if __name__=="__main__":
     raise SystemExit(main({
