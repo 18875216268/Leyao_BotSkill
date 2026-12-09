@@ -576,7 +576,7 @@
 | `beginDate` | 拼团上架时间 | 时间戳 | — | 日期格式校验 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `endDate` | 拼团下架时间 | 时间戳 | — | 日期格式校验 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `deliveryProviderId` | 配送商 | int | `` | — | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| `warehouseCode` | 发货仓 | int | `11501` | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `warehouseCode` | 发货仓 | int | `<当前账号仓库code>` | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `areaGroupId` | 业务商圈 | int | `` | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `storetypeGpId` | 供货对象 | int | `` | 请选择 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `customerType` | 活动可见范围 | int | `0` | — | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
@@ -659,7 +659,7 @@
 | `originalDisPrice / 2 / 3` | 上架原阶梯价1~3 | float | — | 补贴中活动仅可改低阶梯数量和价格 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `disPrice / disPrice2 / disPrice3` | 阶梯价1~3 | float | — | 价格区间校验器 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `deliveryProviderId` | 配送商 | int | `` | — | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| `warehouseCode` | 发货仓 | int | `11501` | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `warehouseCode` | 发货仓 | int | `<当前账号仓库code>` | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `areaGroupId` | 业务商圈 | int | `` | 请选择 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `storetypeGpId` | 供货对象 | int | `` | 请选择 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `customerType` | 活动可见范围 | int | `0` | — | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |

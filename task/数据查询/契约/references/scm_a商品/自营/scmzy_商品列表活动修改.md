@@ -282,7 +282,7 @@
 | **活动开始时间** | POST /scm-goods/wholesaleDrug/addWholesale | --action addWholesale | `startdate` | 日期 | **复制** | `1`（一口价） | `YYYY-MM-DD HH:mm:ss`；编辑页 `disabled`，复制页自动填当前时间 |
 | **活动结束时间** | POST /scm-goods/wholesaleDrug/addWholesale | --action addWholesale | `enddate` | 日期 | **复制** | `1`（一口价） | 编辑页 `disabled`；复制页默认 `2038-01-01 23:59:59`，提交前改到开始 + ≤31 天 |
 | **配送商** | POST /scm-goods/wholesaleDrug/addWholesale | --action addWholesale | `deliveryProviderId(配送商id)` | 下拉 | **编辑/复制** | `1`（一口价） | 整数；选项由 `getDeliveryProviders` / `getProviderInfo4List2` 返回（见 §5.1） |
-| **发货仓** | POST /scm-goods/wholesaleDrug/addWholesale | --action addWholesale | `warehouseCode(发货仓编码)` | 单选（**禁用**） | **复制** | `1`（一口价） | 编辑页 `disabled`；整数（如 `11501`） |
+| **发货仓** | POST /scm-goods/wholesaleDrug/addWholesale | --action addWholesale | `warehouseCode(发货仓编码)` | 单选（**禁用**） | **复制** | `1`（一口价） | 编辑页 `disabled`；整数（当前账号仓库 code，动态取 R3） |
 
 **图片 / 其他**
 

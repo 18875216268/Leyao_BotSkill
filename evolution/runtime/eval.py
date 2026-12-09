@@ -915,7 +915,8 @@ def eval_account_and_pointer_purity():
     pats = [re.compile(r"LY\d{6,}"),
             re.compile(r'"providerId"\s*:\s*"?\d{3,}'),
             re.compile(r'"providerIds"\s*:\s*\[\s*\d'),
-            re.compile(r'"accountNo"\s*:\s*"[^"<>\d]*\d')]
+            re.compile(r'"accountNo"\s*:\s*"[^"<>\d]*\d'),
+            re.compile(r"(?<![0-9])(?:11501|11502|3364|48344242)(?![0-9])")]
     hits = []
     for f in root.rglob("*"):
         if f.suffix not in (".md", ".py", ".json") or ".git" in f.parts:

@@ -82,7 +82,7 @@
 {
   "dateRange": ["2026-11-06 00:00:00", "2026-11-12 23:59:59"],
   "tab": 0, "pageNo": 1, "pageSize": 10,
-  "wareHouse": 11501,
+  "wareHouse": <主仓warehouseCode>,
   "drugId": "", "drugName": "", "drugIdName": "",
   "factoryName": "", "provDrugCode": "",
   "province": [], "city": [], "district": []
