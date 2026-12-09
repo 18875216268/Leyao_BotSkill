@@ -1,5 +1,5 @@
 -- 数据快照 v2.0（由 重构建库.py --dump 生成；fts_concept 由触发器自动重建）
--- generated_at: 2026-12-09T17:54:17+08:00
+-- generated_at: 2026-12-09T23:10:31+08:00
 BEGIN;
 DELETE FROM systems;
 INSERT INTO systems(id,name,login,base) VALUES('bi','观远 BI','auth/bi_0登录器.py','https://bi.leyopharm.com');
@@ -25,6 +25,7 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_e1商品基础信息','pms','商品基础信息','商品基础信息','仅自营','https://pms.ysbang.cn/#/goods-management/variety','references/pms_e商品管理/pms_e1商品基础信息.md','scripts/pms_e商品管理/pms_e1商品基础信息执行器.py','sha1:d24c039ddc0adb3734a8db9605773982867821a7','sha1:041e4746ebf73cc6fce12f69f137e2338abff492');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f1批次查询','pms','批次查询','批次查询','仅自营','https://pms.ysbang.cn/#/batch-management/inventory-details','references/pms_f批次管理/pms_f1批次查询.md','scripts/pms_f批次管理/pms_f1批次查询执行器.py','sha1:907e557abf4ec22c7f8adfd98d0fd2402d7a3c28','sha1:abdc2be21e6147e5ddd51ec83e280a636ee102a2');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f2批次宽表','pms','批次宽表','批次宽表','仅自营','https://pms.ysbang.cn/#/batch-management/batch-table','references/pms_f批次管理/pms_f2批次宽表.md','scripts/pms_f批次管理/pms_f2批次宽表执行器.py','sha1:1f4b3cfd256a2d3537dbe381ba6bc98d6016d798','sha1:baa0905ef9ec22dd980a683867f65b683c2658d4');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_g1客户标签管理','pms','客户标签管理','客户标签管理','通用','https://pms.ysbang.cn/#/customer-management/customer-label','references/pms_g客户管理/pms_g1客户标签管理.md','scripts/pms_g客户管理/pms_g1客户标签管理执行器.py','sha1:c590ff9e8cf4535369f2936f6078f6bc30cd9809','sha1:68e9bc8b862a41f839246844411bf33bffa226f1');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_main','scm','a商品','','通用','','references/scm_a商品/摇钱树/scmyqs_main.md','scripts/scm_a商品/摇钱树/scmyqs_main执行器.py','sha1:ee9a86bfb193456ae44a95d441925eac116d5073','sha1:e2094ebffa8bf220a996439438490c940d14b980');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_商品列表_参数表','scm','a商品','scmyqs_商品列表_参数表','通用','','references/scm_a商品/摇钱树/scmyqs_商品列表_参数表.md','scripts/scm_a商品/摇钱树/scmyqs_商品列表_参数表执行器.py','sha1:fd63bcb4a1c03f7ac5d56d0225c6e8b088ea0c94','sha1:68f36d96bba5a753a23077a1f65ce98d98ad316d');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_商品列表商品查询','scm','a商品','scmyqs_商品列表商品查询','通用','','references/scm_a商品/摇钱树/scmyqs_商品列表商品查询.md','scripts/scm_a商品/摇钱树/scmyqs_商品列表商品查询执行器.py','sha1:5a3f36a8ee9923264e803b99871e815161991e8d','sha1:db86711da45a0142e7c4e240f60c2785fd292993');
@@ -33,10 +34,10 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_商品列表生命周期','scm','a商品','scmyqs_商品列表生命周期','通用','','references/scm_a商品/摇钱树/scmyqs_商品列表生命周期.md','scripts/scm_a商品/摇钱树/scmyqs_商品列表生命周期执行器.py','sha1:1a82115e56569c0f7a71e404e082b1aa3037867f','sha1:91ee4b32921acf53e5266068f41edc83f0131653');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_新上架','scm','a商品','scmyqs_新上架','通用','','references/scm_a商品/摇钱树/scmyqs_新上架.md','scripts/scm_a商品/摇钱树/scmyqs_新上架执行器.py','sha1:947f52576931df9e8978310e4618114f802354ff','sha1:d178f875495f086c78aa7f3cca85b67f89bc3da4');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_main','scm','a商品','','通用','','references/scm_a商品/自营/scmzy_main.md','scripts/scm_a商品/自营/scmzy_main执行器.py','sha1:2e2ec83f317fa584664853e01da1708988051db3','sha1:ce65838f3bd89a044aba3cd2df00ad3caf827821');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_商品列表_参数表','scm','a商品','scmzy_商品列表_参数表','通用','','references/scm_a商品/自营/scmzy_商品列表_参数表.md','scripts/scm_a商品/自营/scmzy_商品列表_参数表执行器.py','sha1:d4f5806af1db02e903c2d849c72a8c01a27efb65','sha1:1d6c469172abc4f8b4adf23ebb180c27717d5ef8');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_商品列表_参数表','scm','a商品','scmzy_商品列表_参数表','通用','','references/scm_a商品/自营/scmzy_商品列表_参数表.md','scripts/scm_a商品/自营/scmzy_商品列表_参数表执行器.py','sha1:61f305887ab6233d1160c2c6377712f26dbd28f1','sha1:1d6c469172abc4f8b4adf23ebb180c27717d5ef8');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_商品列表商品查询','scm','a商品','scmzy_商品列表商品查询','通用','','references/scm_a商品/自营/scmzy_商品列表商品查询.md','scripts/scm_a商品/自营/scmzy_商品列表商品查询执行器.py','sha1:5c20d1c13838e434ae57eded36075e45e712b350','sha1:48654583c59c0c2369daff55b9eba9c153361500');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_商品列表数据导出','scm','a商品','scmzy_商品列表数据导出','通用','','references/scm_a商品/自营/scmzy_商品列表数据导出.md','scripts/scm_a商品/自营/scmzy_商品列表数据导出执行器.py','sha1:8d5a1a4bbefb6d46deeaec33fc817569eb3b942e','sha1:ba023ad7aba7638758f90db083fa9ec0611633a2');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_商品列表活动修改','scm','a商品','scmzy_商品列表活动修改','通用','','references/scm_a商品/自营/scmzy_商品列表活动修改.md','scripts/scm_a商品/自营/scmzy_商品列表活动修改执行器.py','sha1:b35516c936129aa1b5f05301300028e27fbda441','sha1:df3ec3fc1bfbaa9fb09db1b3167134d956282501');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_商品列表活动修改','scm','a商品','scmzy_商品列表活动修改','通用','','references/scm_a商品/自营/scmzy_商品列表活动修改.md','scripts/scm_a商品/自营/scmzy_商品列表活动修改执行器.py','sha1:efb0bdb668fd2ecd351db12acb0b7380946ca635','sha1:df3ec3fc1bfbaa9fb09db1b3167134d956282501');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_商品列表生命周期','scm','a商品','scmzy_商品列表生命周期','通用','','references/scm_a商品/自营/scmzy_商品列表生命周期.md','scripts/scm_a商品/自营/scmzy_商品列表生命周期执行器.py','sha1:51b9b3a575149507898cc338a8b3a5372bc3331e','sha1:cc1f152442d9b5ea2146072a08bf185dc0253fa0');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_委托配送商品查询','scm','a商品','scmzy_委托配送商品查询','通用','','references/scm_a商品/自营/scmzy_委托配送商品查询.md','scripts/scm_a商品/自营/scmzy_委托配送商品查询执行器.py','sha1:5ad76fac1d4b4f3277141ee513157593b2f8d4ba','sha1:b7bcb5dad45746d074d3c0f9b1ab0872c4b6e7f9');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmzy_新上架','scm','a商品','scmzy_新上架','通用','','references/scm_a商品/自营/scmzy_新上架.md','scripts/scm_a商品/自营/scmzy_新上架执行器.py','sha1:e60893ba4e0a5d6fc40a4a44ab77f33c5d91812f','sha1:5b3951d15ed69bbaf32659d82f40f0b855fd8d6e');
@@ -47,7 +48,7 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_c4供货对象管理','scm','供货对象管理','供货对象管理','仅摇钱树','https://scm.ysbang.cn/web-scm-admin/web/index.html#/drugstore-management/storetype-group-management','references/scm_c客户/scm_c4供货对象管理.md','scripts/scm_c客户/scm_c4供货对象管理执行器.py','sha1:a7c55bb1c6c7a30246a1b027af9b6d72372c751b','sha1:fa5836c9ab50526011dec6c0dcf5d7b93e5d52c1');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_d1销售报表','scm','销售报表','销售报表','仅摇钱树','https://scm.ysbang.cn/web-scm-admin/web/index.html#/statistic-analysis/sale-report-pro/new-sale-report','references/scm_d数据/scm_d1销售报表.md','scripts/scm_d数据/scm_d1销售报表执行器.py','sha1:02676d52c5b9313c1c15e62951e0346de138e6c9','sha1:8c9638ee7c7ec42007ee4302150825d1e0a7e3e3');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_d2店铺流量','scm','店铺流量','店铺流量','仅自营','https://scm.ysbang.cn/web-scm-admin/web/index.html#/statistic-analysis/store-traffic','references/scm_d数据/scm_d2店铺流量.md','scripts/scm_d数据/scm_d2店铺流量执行器.py','sha1:799418b6b030e5603ce88277389ecc36fe8e4527','sha1:d739c87da0f72950fdc06e57d0385b89cf420d7f');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_d3品种分析','scm','品种分析','品种分析','仅摇钱树','https://scm.ysbang.cn/web-scm-admin/web/index.html#/statistic-analysis/product-analysis','references/scm_d数据/scm_d3品种分析.md','scripts/scm_d数据/scm_d3品种分析执行器.py','sha1:619df7f3cf3f08c07e06324da27ffd05ea73565a','sha1:c0a340e59fcdb925130e4d386827121c783181b9');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_d3品种分析','scm','品种分析','品种分析','仅摇钱树','https://scm.ysbang.cn/web-scm-admin/web/index.html#/statistic-analysis/product-analysis','references/scm_d数据/scm_d3品种分析.md','scripts/scm_d数据/scm_d3品种分析执行器.py','sha1:c87a9657e39756aa581c924cc278d8298f4efaa1','sha1:c0a340e59fcdb925130e4d386827121c783181b9');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_f1区域划分查看','scm','区域划分查看','区域划分查看','仅摇钱树','https://scm.ysbang.cn/web-scm-admin/web/index.html#/my-cashcow-management/region-division','references/scm_f我的摇钱树/scm_f1区域划分查看.md','scripts/scm_f我的摇钱树/scm_f1区域划分查看执行器.py','sha1:a47e19079f6e73b677554cd8bbffdabafb36609e','sha1:d5d0e2423a4e98f57ec362bac3129be3e81ee453');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_f2我的品种','scm','我的品种','我的品种','仅摇钱树','https://scm.ysbang.cn/web-scm-admin/web/index.html#/my-cashcow-management/my-variety','references/scm_f我的摇钱树/scm_f2我的品种.md','scripts/scm_f我的摇钱树/scm_f2我的品种执行器.py','sha1:20943a9d57d1186683a3a94e7b0e42769f4a1f06','sha1:7214c54c3ba1fd66357786c548e87bf9edc1fcbd');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_f3摇钱树销售流水','scm','摇钱树销售流水','摇钱树销售流水','仅摇钱树','https://scm.ysbang.cn/web-scm-admin/web/index.html#/my-cashcow-management/sale-log','references/scm_f我的摇钱树/scm_f3摇钱树销售流水.md','scripts/scm_f我的摇钱树/scm_f3摇钱树销售流水执行器.py','sha1:4af672c0f1c29234b8e0899931b01891bf4c023a','sha1:3163678abb1718be5f31857a17ba6c3d5c356f93');
@@ -544,6 +545,33 @@ INSERT INTO card(doc,action,name) VALUES('d_pms_f2批次宽表','userOptionCharg
 INSERT INTO card(doc,action,name) VALUES('d_pms_f2批次宽表','userOptionOpName','userOptionOpName');
 INSERT INTO card(doc,action,name) VALUES('d_pms_f2批次宽表','data','data');
 INSERT INTO card(doc,action,name) VALUES('d_pms_f2批次宽表','updatePasswordNum','updatePasswordNum');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','labelList','labelList');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','providerList','providerList');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','listBusinessScene','listBusinessScene');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','listUpdateMethod','listUpdateMethod');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','categoryList','categoryList');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','labelOptions','labelOptions');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','pageBusinessSceneRoles','pageBusinessSceneRoles');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','pageMerpRolesForBusinessScene','pageMerpRolesForBusinessScene');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','userImportLogList','userImportLogList');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','labelInfo','labelInfo');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','customerList','customerList');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','getSubProviderList','getSubProviderList');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','getRoleTypeInfo','getRoleTypeInfo');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','getUserFavoriteList','getUserFavoriteList');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','checkLabelImportBusy','checkLabelImportBusy');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','addLabel','addLabel');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','editLabel','editLabel');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','delLabel','delLabel');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','catAdd','catAdd');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','catUpdate','catUpdate');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','catCheckExistTag','catCheckExistTag');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','catDelete','catDelete');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','saveBusinessSceneRoles','saveBusinessSceneRoles');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','delCustomer','delCustomer');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','uploadCustomerFile','uploadCustomerFile');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','labelListExport','labelListExport');
+INSERT INTO card(doc,action,name) VALUES('d_pms_g1客户标签管理','customerListAsyncExport','customerListAsyncExport');
 INSERT INTO card(doc,action,name) VALUES('d_scm_scmyqs_商品列表_参数表','getPriceTypes','getPriceTypes');
 INSERT INTO card(doc,action,name) VALUES('d_scm_scmyqs_商品列表商品查询','list','list');
 INSERT INTO card(doc,action,name) VALUES('d_scm_scmyqs_商品列表商品查询','count','count');
@@ -10751,8 +10779,8 @@ INSERT INTO stopword(word) VALUES('最近');
 INSERT INTO stopword(word) VALUES('目前');
 DELETE FROM meta;
 INSERT INTO meta(k,v) VALUES('schema_version','2.1');
-INSERT INTO meta(k,v) VALUES('data_checksum','sha256:5d707b04131866fddbd298a9812a0ac81a7959e4036fdb1cb1441bf539ac9bfb');
-INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T17:54:17+08:00');
-INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 48, "card": 806, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3361, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
+INSERT INTO meta(k,v) VALUES('data_checksum','sha256:02a8579d458343863c1a40ae6a844b12be5b49d6d42f3f8f1c06b10cbdeb9907');
+INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T23:10:31+08:00');
+INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 49, "card": 833, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3361, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
 INSERT INTO meta(k,v) VALUES('build_tool_version','重构建库.py/2.0');
 COMMIT;
