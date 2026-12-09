@@ -70,6 +70,8 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 
 公共参数由请求层注入：`token/__module__=variety_data/module/appVersion=14.30.1/platform/timestamp/buildTime`。分页默认 `page=1&pageSize=10`。排序默认 `sortField=sales30&sortType=desc`。计数接口：`POST /api/Drugs/myDrugsInfoCountV2/v2510`。
 
+主查询返回本页商品后，前端**自动联动**批零价：`POST /api/drugs/myDrugsInfoWholesalePrice/v820`，form，body 为当前页 `drugCode[0..9]=<商品编码>`（编码来源为 `myDrugsInfoV2` 响应的 `drugCode`，非 `leyoDrugCode`），返回 `{drugCode, priceList:[{wholesaleType, price, num, wholesaleId}]}`。该联动不随筛选变化，只随当前页商品集合变化。
+
 ### 2.2 筛选控件
 
 | 控件 | 字段 | 默认/选项 | 来源 |
@@ -202,14 +204,19 @@ drugId=<药师帮ID>&providerId=<当前公司>&drugCode=<商品编码>&group=<�
 导出必须先选模板。无模板返回 `请选择导出模板`。
 
 ```text
-count = myDrugsInfoCountV2(form + temId)
+POST /api/Drugs/myDrugsInfoCountV2/v2510 (form + temId) → count/header/filename/pageSize
 if count <= window.MAX_ASYNC_EXPORT_COUNT_VARIETY_DATA || 20000:
-    myDrugsInfoExport/v2510 直接返回文件
+    POST /api/Drugs/myDrugsInfoExport/v2510 (form + temId) 直接返回文件
 else:
-    addDrugInfoTask/v7220 创建任务
+    POST /pms-main/merpUser/addDrugInfoTask/v7220 (json + temId) 创建任务
 ```
 
-补货模板导出使用 `temId=-3`；大数据走 `addReplenishDrugInfoTask/v18110`。
+补货模板导出使用 `temId=-3`，走 `POST /pms-main/merpUser/addReplenishDrugInfoTask/v18110`（json）。两条异步分支均返回 `{exportInfoType, exportInfoId}`。
+
+实测要点（form 分支与 json 分支**参数形态不同**，不可互换）：
+
+- 计数接口带 `temId` 时，响应 `data` 除 `count` 外还含 `header[]`（模板展开的表头，按 `selectField` 顺序）、`filename`（模板名）、`pageSize=2000`。导出请求本身只带 `temId`，不带 `selectField`。
+- `addDrugInfoTask` / `addReplenishDrugInfoTask` 的 body 是 json 版筛选条件：`busiFlag` / `checkFlag` / `drugFlag` / `isOut` / `needReplenish` / `ysbFlag` / `leyoTags` / `provTags` 为**数组**，日期 `lastPchDate` 为 `null`，其余标量用字符串；`temId` 与 form 分支共用同一 ID。
 
 ### 4.2 模板（动态账号数据）
 
@@ -254,7 +261,7 @@ else:
 
 ### 4.3 任务中心
 
-`POST /pms-main/merpUser/getExportTaskListByType/v7220`，`{current,size,type}`。任务完成条件 `fileStatus=1 && url`。密码：`getExportPassword/v7220`；查看计数：`updatePasswordNum/v7220`（写操作，需授权）。密码明文不写文档。
+`POST /pms-main/merpUser/getExportTaskListByType/v7220`，body `{current,size,total,type}`，`type=1` 为商品基础数据。任务完成条件 `fileStatus=1 && url`。密码：`POST /pms-main/merpUser/getExportPassword/v7220`；查看计数：`POST /pms-main/merpUser/updatePasswordNum/v7220`（写操作，需授权）。密码明文不写文档。
 
 #### 5.0 字段获取机制速查
 
