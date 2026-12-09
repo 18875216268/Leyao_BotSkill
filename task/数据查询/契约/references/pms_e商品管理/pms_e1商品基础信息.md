@@ -186,6 +186,8 @@ POST /api/drugs/getPlatformDataTimes/v394?isAdd=1&drugCode=<药品编码>
 
 控件：日期范围默认近 90 天；统计方式 `天/周/月` 写 `countType=1/2/3`，`dateType=5` 是固定图表维度；`chatType=1..5` 对应五条趋势曲线；市场地区来自 `getUserAreaGroup`。
 
+**UI 实测（2026-12-09，展开首行点"平台数据"）**：调用序列确定为 `getPlatformDataTimes`（无 isAdd，查次数）→ `getVarietyBaseInfo2` → `getPlatformDataTimes?isAdd=1`（扣次数）→ `getDrugRecommendIndex` → `getUserAreaGroup` → 三个 statistics 接口（`areaCode=0,areaId=0,drugId,sourceType=0`）→ `getDrugSaleStoreNumberForChart` **连发 5 次**（`chatType=1..5` 各一次，同一 `date` 区间）。实测 POST body：`id=<drugId>&areaId=&countType=1&dateType=5&date=yyyyMMdd-yyyyMMdd&dateStart=yyyy-MM-dd&dateEnd=yyyy-MM-dd&noBusiOrder=1&noSecKillOrder=1&chatType=<1..5>`。弹窗双 tab"平台数据/市场数据"；每日次数 20，重复查看同商品也扣；可查范围近一年、默认近 90 天。
+
 ### 3.3 销售趋势
 
 `POST /api/Statistics/getVarietySaleStatistics/v393`：
@@ -202,6 +204,8 @@ drugId=<药师帮ID>&providerId=<当前公司>&drugCode=<商品编码>&group=<�
 
 配套接口：`getVarietyBaseInfo2/v351`、`getProvDrugCodesFromDrugId/v394`。响应 `chart[]:{xKey,amount,money,amountG,moneyG}`，`hasGroupPriv` 是账号权限位。
 
+**UI 实测（2026-12-09）**：打开弹窗调用 `getVarietyBaseInfo2(drugId)` → `getProvDrugCodesFromDrugId(drugId,providerId)` → `getVarietySaleStatistics`。默认区间 **7 天**（如 `20261203-20261209`）；`providerId` 是当前公司 ID（实测 3364）；切换天/周/月只改 `group`，需点"搜索"才重新请求（实测 `group=1→3`）。弹窗含双图：药师帮销量趋势、销售额趋势。
+
 ### 3.4 更多报价
 
 | 区块 | 接口 | 关键参数 |
@@ -213,6 +217,10 @@ drugId=<药师帮ID>&providerId=<当前公司>&drugCode=<商品编码>&group=<�
 | 结算方式 | `POST /api/setting/getCloseTypesArr/v437` | 公共参数 |
 
 筛选：报价时间 `近7/14/30/90天`；排序 `按换算价排序/按时间排序`；明细 `包含/不包含剔除明细`。默认实测 `sortType=2`、`excluded=true`。
+
+**UI 实测（2026-12-09）**：默认筛选为 **近14天 / 按换算价排序 / 不包含剔除明细 / 10条每页**。渠道报价走**独立域** `pms.leyopharm.com`（非 ysb），实测 JSON body `{"goodsCode":"<编码>","providerId":"<公司ID>","sortType":2,"excluded":true,"uploadCtimeStart":"yyyy-MM-dd 00:00:00","uploadCtimeEnd":"yyyy-MM-dd 23:59:59"}`。兄弟公司报价列表多带 `order=ctime-desc`。**条件边界**：弹窗 tab 由 `isShowMorePrice(row)` 决定——本次商品只有"渠道报价"一个 tab，历史购进/兄弟公司报价/结算方式仅符合资格的商品触发，非每次必调。
+
+**备注**（§3.1 补充）：点击仅打开"填写备注"弹窗（`textarea`，无预填），不点"确定"不产生写请求；保存才调 `editNote/v370`。
 
 ## 4. 数据导出
 
