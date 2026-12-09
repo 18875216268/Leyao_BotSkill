@@ -696,14 +696,16 @@ def eval_write_guard():
         f"guarded_executors={with_guard} declared_refs={len(decl)} ghost={ghost[:5]}")
 
     # 写判定必须同时看 path：action 名不含动词但 path 是真实写操作时也要判为写。
-    # 覆盖 pause / batchRestart / updatePasswordNum / serverLog/save 这类历史漏判。
+    # 覆盖 pause / batchRestart / serverLog/save 这类历史漏判。
+    # 口径变更（用户确认）：updatePasswordNum 等导出密码链路接口属「查询+导出」读操作，
+    # 公共核心已加导出读白名单，故期望值由 True 改为 False；写能力验证由其余 3 个探针承担。
     sys.path.insert(0, str(root / "task" / "数据查询" / "查询引擎"))
     try:
         from 执行器核心 import is_write_action as _iwa
         probes = [
             ("pause", "/scm-goods/WholesaleDrugES2/pause", True),
             ("batchRestart", "/scm-goods/WholesaleDrugES2/batchRestart", True),
-            ("password_num", "/datacenter_pms/web/exportinfo/updatePasswordNum/pv4860", True),
+            ("password_num", "/datacenter_pms/web/exportinfo/updatePasswordNum/pv4860", False),
             ("data", "/datacenter_pms/web/system/serverLog/save/pv14301", True),
             ("getCloseTypesArr", "/scm-goods/wholesaleDrug/getCloseTypesArr", False),
             ("wsList", "/scm-goods/wholesaleDrug/wsList", False),

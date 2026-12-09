@@ -177,9 +177,25 @@ def decrypt_blob(raw: bytes, password: str | None) -> dict:
         return result
 
     if d["kind"] == "plain":
-        result["members"] = [{"name": "export.xlsx", "data": raw, "ok": True,
-                              "xlsx": verify_xlsx(raw)}]
-        result["ok"] = True
+        # 未加密也可能是「含多条目的 zip」，按实际成员展开，避免丢 note.txt 等附件。
+        if d.get("is_zip"):
+            try:
+                with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                    for i in zf.infolist():
+                        if i.is_dir():
+                            continue
+                        data = zf.read(i)
+                        result["members"].append({
+                            "name": safe_filename(i.filename), "data": data, "ok": True,
+                            "xlsx": verify_xlsx(data),
+                        })
+            except Exception as e:
+                result["error"] = f"PLAIN_ZIP_READ_FAILED: {e}"
+                return result
+        else:
+            result["members"] = [{"name": "export.xlsx", "data": raw, "ok": True,
+                                  "xlsx": verify_xlsx(raw)}]
+        result["ok"] = bool(result["members"])
         return result
 
     if not password:
@@ -235,27 +251,29 @@ def process(raw: bytes, out_dir, base_name: str, password: str | None) -> dict:
     result["kind"] = dec["kind"]
     result["error"] = dec.get("error")
 
-    if dec["kind"] == "plain":
-        m = dec["members"][0]
-        result["files"][-1]["xlsx"] = m.get("xlsx")
-        result["ok"] = True
-        return result
-
+    is_plain = dec["kind"] == "plain"
     for m in dec["members"]:
         if not m.get("ok") or m.get("data") is None:
             result["files"].append({"name": m.get("name"), "role": "decrypted",
-                                    "ok": False, "error": m.get("error")})
+                                    "ok": False, "error": m.get("error") or dec.get("error")})
             continue
         data = m["data"]
+        if is_plain and len(dec["members"]) == 1:
+            # 单个裸文件/单条目：原始下载包已落盘，只补校验摘要，不重复写第二份。
+            result["files"][-1]["xlsx"] = m.get("xlsx")
+            continue
         name = safe_filename(m["name"])
-        if not name.lower().endswith((".xlsx", ".xlsm")):
-            name += ".xlsx"
-        stem = name.rsplit(".", 1)[0]
-        dec_path = out / (stem + ".decrypted.xlsx")
-        dec_path.write_bytes(data)
-        item = {"path": str(dec_path), "role": "decrypted", "ok": True,
-                "xlsx": m.get("xlsx")}
-        result["files"].append(item)
+        if is_plain:
+            item_path = out / name          # 未加密：保持原文件名
+            role = "unzipped"
+        else:
+            if not name.lower().endswith((".xlsx", ".xlsm")):
+                name += ".xlsx"
+            item_path = out / (name.rsplit(".", 1)[0] + ".decrypted.xlsx")
+            role = "decrypted"
+        item_path.write_bytes(data)
+        result["files"].append({"path": str(item_path), "role": role, "ok": True,
+                                "xlsx": m.get("xlsx")})
 
     result["ok"] = dec["ok"]
     return result

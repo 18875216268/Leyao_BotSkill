@@ -153,19 +153,28 @@ def is_write_action(action: str, path: str = "") -> bool:
 
     - 只读前缀（get/list/... / before/validate/preview）短路，避免 getCloseTypesArr
       （含 set）、beforeAddToXxx（含 add）等预检接口被误判。
+    - 导出链路白名单：取导出密码 / 记密码查看次数虽名含 get/update，但业务语义属
+      「查询+导出」读操作（用户口径），短路为读，不要求写授权。覆盖全板块同类接口。
     - 写关键字命中 action 名或 path 任一即为写。path 覆盖 pause / batchRestart /
-      updatePasswordNum / serverLog/save 这类 action 名不含动词的真实写操作。
+      serverLog/save 这类 action 名不含动词的真实写操作。
     - 执行器可用 spec["write_actions"] 显式覆盖（True/False）修正特例。
     """
     a = (action or "").lower()
     p = (path or "").lower()
+    # 导出链路读操作白名单（跨板块通用）
+    export_read_paths = ("exportpassword", "selectexportpassword", "getexportpassword",
+                         "updatepasswordnum", "password_num")
+    if any(w in p for w in export_read_paths) or a in (
+            "password", "password_num", "updatepasswordnum", "exportpassword"):
+        return False
     if (a.startswith(("get", "list", "query", "page", "search", "count", "detail",
                       "fetch", "load", "find", "before", "validate", "preview"))
             or "before" in a):
         return False
-    write_words = ("create", "update", "delete", "add", "remove", "set", "save", "edit", "cancel",
-                   "void", "give", "import", "batch-", "upload", "apply", "submit", "pause",
-                   "restart", "batchend", "change", "confirm", "audit", "interrupt", "write")
+    write_words = ("create", "update", "delete", "del", "add", "remove", "set", "save", "edit",
+                   "modify", "cancel", "void", "give", "import", "batch-", "upload", "apply",
+                   "submit", "pause", "restart", "batchend", "change", "confirm", "audit",
+                   "interrupt", "write")
     return any(w in a for w in write_words) or any(w in p for w in write_words)
 
 
@@ -276,12 +285,17 @@ def _json_data(out: dict):
 
 
 def find_action_by(actions: dict, name_words=(), path_words=(), exclude=()):
+    # 词表统一 lower：调用方常传驼峰路径（listExportInfoByType / getExportTaskListByType），
+    # 与已 lower 的 low_path 比较时必须同大小写，否则静默漏命中（曾致 c1/c2 异步导出停 PENDING）。
+    low_name_words = tuple(str(x).lower() for x in name_words)
+    low_path_words = tuple(str(x).lower() for x in path_words)
+    low_exclude = tuple(str(x).lower() for x in exclude)
     for name, spec in actions.items():
         low_name = name.lower()
         low_path = str(spec.get("path", "")).lower()
-        if any(x in low_name for x in exclude) or any(x in low_path for x in exclude):
+        if any(x in low_name for x in low_exclude) or any(x in low_path for x in low_exclude):
             continue
-        if any(x in low_name for x in name_words) or any(x in low_path for x in path_words):
+        if any(x in low_name for x in low_name_words) or any(x in low_path for x in low_path_words):
             return name, spec
     return None, None
 
@@ -419,7 +433,11 @@ def follow_export(spec: dict, action: str, out: dict, cred: dict, system: str, l
     task_id = extract_task_id(data)
     if not task_id:
         return None
-    task_name, task_spec = find_action_by(spec["actions"], name_words=("task",), path_words=("listExportInfoByType", "getExportTaskListByType", "/api/task/", "history"), exclude=("password", "download"))
+    task_name, task_spec = find_action_by(
+        spec["actions"],
+        name_words=("task",),
+        path_words=("listExportInfoByType", "getExportTaskListByType", "export-task/list", "/api/task/", "history"),
+        exclude=("password", "download"))
     if not task_name:
         return {"mode": "async", "taskId": task_id, "status": "PENDING", "reason": "NO_TASK_ACTION"}
     export_type = data.get("exportInfoType") or data.get("type") or 1
