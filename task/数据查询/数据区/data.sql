@@ -1,5 +1,5 @@
 -- 数据快照 v2.0（由 重构建库.py --dump 生成；fts_concept 由触发器自动重建）
--- generated_at: 2026-12-09T16:46:08+08:00
+-- generated_at: 2026-12-09T16:58:34+08:00
 BEGIN;
 DELETE FROM systems;
 INSERT INTO systems(id,name,login,base) VALUES('bi','观远 BI','auth/bi_0登录器.py','https://bi.leyopharm.com');
@@ -22,7 +22,7 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d1出库统计PRO','pms','出库统计 PRO','出库统计PRO','仅自营','https://pms.ysbang.cn/#/sales-management/sales-statistics-pro/main','references/pms_d销售管理/pms_d1出库统计PRO.md','scripts/pms_d销售管理/pms_d1出库统计PRO执行器.py','sha1:943dc5c4aebbebeb249b6c461b5781a630588db5','sha1:b8351cc6841be9d036659562d1754e19274e2f94');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d2促销毛利管理','pms','促销毛利管理','促销毛利管理','仅自营','https://pms.ysbang.cn/#/sales-management/promotion-profit-monitor/list','references/pms_d销售管理/pms_d2促销毛利管理.md','scripts/pms_d销售管理/pms_d2促销毛利管理执行器.py','sha1:debdd35a4035a927136fff850b18b72b6cd5b1eb','sha1:b8caffcb9b09568eb2eb5857444f10fb463f0ccd');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d3商品活动管理','pms','商品活动管理','商品活动管理','仅自营','https://pms.ysbang.cn/#/sales-management/goods-activity-manage','references/pms_d销售管理/pms_d3商品活动管理.md','scripts/pms_d销售管理/pms_d3商品活动管理执行器.py','sha1:255dfbb7ebcde527751c41758f6988db508ee5fb','sha1:7d05c57c6d531a7c962c4c29394a2510f3369c44');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_e1商品基础信息','pms','商品基础信息','商品基础信息','仅自营','https://pms.ysbang.cn/#/goods-management/variety','references/pms_e商品管理/pms_e1商品基础信息.md','scripts/pms_e商品管理/pms_e1商品基础信息执行器.py','sha1:63a7479369c01916873b12414caf7a1d3a143b68','sha1:041e4746ebf73cc6fce12f69f137e2338abff492');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_e1商品基础信息','pms','商品基础信息','商品基础信息','仅自营','https://pms.ysbang.cn/#/goods-management/variety','references/pms_e商品管理/pms_e1商品基础信息.md','scripts/pms_e商品管理/pms_e1商品基础信息执行器.py','sha1:464f8d6c4721252f0f71246af03545741edde5dd','sha1:041e4746ebf73cc6fce12f69f137e2338abff492');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f1批次查询','pms','批次查询','批次查询','仅自营','https://pms.ysbang.cn/#/batch-management/inventory-details','references/pms_f批次管理/pms_f1批次查询.md','scripts/pms_f批次管理/pms_f1批次查询执行器.py','sha1:907e557abf4ec22c7f8adfd98d0fd2402d7a3c28','sha1:abdc2be21e6147e5ddd51ec83e280a636ee102a2');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f2批次宽表','pms','批次宽表','批次宽表','仅自营','https://pms.ysbang.cn/#/batch-management/batch-table','references/pms_f批次管理/pms_f2批次宽表.md','scripts/pms_f批次管理/pms_f2批次宽表执行器.py','sha1:1f4b3cfd256a2d3537dbe381ba6bc98d6016d798','sha1:baa0905ef9ec22dd980a683867f65b683c2658d4');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_main','scm','a商品','','通用','','references/scm_a商品/摇钱树/scmyqs_main.md','scripts/scm_a商品/摇钱树/scmyqs_main执行器.py','sha1:ee9a86bfb193456ae44a95d441925eac116d5073','sha1:e2094ebffa8bf220a996439438490c940d14b980');
@@ -10751,8 +10751,8 @@ INSERT INTO stopword(word) VALUES('最近');
 INSERT INTO stopword(word) VALUES('目前');
 DELETE FROM meta;
 INSERT INTO meta(k,v) VALUES('schema_version','2.1');
-INSERT INTO meta(k,v) VALUES('data_checksum','sha256:5285ff2ca9567a10e02fef9d4f90ef3e9afaec3453f58e4779b97bf7fcdb4f29');
-INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T16:46:07+08:00');
+INSERT INTO meta(k,v) VALUES('data_checksum','sha256:1ba822d85a2e413285580b211d8594ce70918252139ddd1d23779e2d10f7a006');
+INSERT INTO meta(k,v) VALUES('generated_at','2026-12-09T16:58:34+08:00');
 INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 48, "card": 806, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3361, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
 INSERT INTO meta(k,v) VALUES('build_tool_version','重构建库.py/2.0');
 COMMIT;

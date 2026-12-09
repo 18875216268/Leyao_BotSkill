@@ -43,6 +43,23 @@ python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts
 python -S evolution/runtime/memos_client.py execute "<执行器>" --action submit --confirm-write "<理由>"
 ```
 
+商品基础信息（pms_e1）常用示例（`drugId/providerId/temId` 一律运行时取，禁止写死）：
+
+```bash
+# 列出全部 action（当前 40 个）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --list-actions
+# 商品列表（筛选参数见契约 §2.2）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --action query --set drugKeyword=<关键词> --dry-run   # 每个 --set 只带一个 key=value，可多次重复；参数名见契约 §2.2
+# 平台数据五维：先查/扣次数，再按 chatType 1..5 取客户数/交易均价/在售店数/销售数量/销售额（契约 §3.2）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --action getDrugSaleStoreNumberForChart --set id=<drugId> --set countType=1 --set chatType=1
+# 导出 action 默认自动下载/轮询/解密（用 --no-export-follow 禁用）；--export-dir 指定落盘目录
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --action export --set temId=<模板ID> --export-dir <输出目录>
+# 查导出任务列表（密码/解密链路由 follow_export 自动串联）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --action getExportTaskListByType
+# 解密独立入口（有可选依赖，不要加 -S）
+python "task/数据查询/查询引擎/文件解密.py" <文件> <密码> [输出目录]
+```
+
 ## 回池核验
 
 必须检查 items 非空；空结果返回 `ok:false` / `status:not_found`，不能当已核验。

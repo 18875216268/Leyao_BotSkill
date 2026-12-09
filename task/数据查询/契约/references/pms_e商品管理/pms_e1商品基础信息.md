@@ -186,7 +186,37 @@ POST /api/drugs/getPlatformDataTimes/v394?isAdd=1&drugCode=<药品编码>
 
 控件：日期范围默认近 90 天；统计方式 `天/周/月` 写 `countType=1/2/3`，`dateType=5` 是固定图表维度；`chatType=1..5` 对应五条趋势曲线；市场地区来自 `getUserAreaGroup`。
 
-**UI 实测（2026-12-09，展开首行点"平台数据"）**：调用序列确定为 `getPlatformDataTimes`（无 isAdd，查次数）→ `getVarietyBaseInfo2` → `getPlatformDataTimes?isAdd=1`（扣次数）→ `getDrugRecommendIndex` → `getUserAreaGroup` → 三个 statistics 接口（`areaCode=0,areaId=0,drugId,sourceType=0`）→ `getDrugSaleStoreNumberForChart` **连发 5 次**（`chatType=1..5` 各一次，同一 `date` 区间）。实测 POST body：`id=<drugId>&areaId=&countType=1&dateType=5&date=yyyyMMdd-yyyyMMdd&dateStart=yyyy-MM-dd&dateEnd=yyyy-MM-dd&noBusiOrder=1&noSecKillOrder=1&chatType=<1..5>`。弹窗双 tab"平台数据/市场数据"；每日次数 20，重复查看同商品也扣；可查范围近一年、默认近 90 天。
+**UI 实测**：调用序列确定为 `getPlatformDataTimes`（无 isAdd，查次数）→ `getVarietyBaseInfo2` → `getPlatformDataTimes?isAdd=1`（扣次数）→ `getDrugRecommendIndex` → `getUserAreaGroup` → 三个 statistics 接口（`areaCode=0,areaId=0,drugId,sourceType=0`）→ `getDrugSaleStoreNumberForChart` **连发 5 次**（`chatType=1..5` 各一次，同一 `date` 区间）。实测 POST body：`id=<drugId>&areaId=&countType=1&dateType=5&date=yyyyMMdd-yyyyMMdd&dateStart=yyyy-MM-dd&dateEnd=yyyy-MM-dd&noBusiOrder=1&noSecKillOrder=1&chatType=<1..5>`。弹窗双 tab"平台数据/市场数据"；每日次数 20，重复查看同商品也扣；可查范围近一年、默认近 90 天。
+
+**平台数据 tab 指标 ↔ 接口字段（UI 实测 + 响应双证）**：
+
+**平台五项核心指标全走 `getDrugSaleStoreNumberForChart`，靠 `chatType` 区分（源码 `c54288.js`/`c92496.js` + UI 实测双证）**：
+
+| 用户要查的指标 | `chatType` | 响应取值 | 形态 |
+|---|---|---|---|
+| 客户数 | 1 | `data[].value` | 趋势曲线 |
+| 交易均价 | 2 | `data[].value` | 趋势曲线 |
+| 在售店数 | 3 | `data[].value` | 趋势曲线 |
+| 销售数量 | 4 | `data[].value` | 趋势曲线 |
+| 销售额 | 5 | `data[].value` | 趋势曲线 |
+
+`data[].providerValue` 是"本公司"对比序列（源码存在，本页未渲染）。`getLineChartDataByDrugId` 另给 4 条市场侧采购曲线：`pchStoreDataList/storeCnt`（采购店数）、`pchPriceDataList/pchPrice`（采购均价）、`pchCostDataList/totalCost`（采购金额）、`pchAmountDataList/pchAmount`（采购数量）——**与平台五项构成"平台 vs 市场"同构对照**。推荐指数走 `getDrugRecommendIndex` 的 `data.index`。
+
+统计方式 `天/周/月` → `getDrugSaleStoreNumberForChart.countType=1/2/3`（实测切换各连发 5 条曲线，日期区间不变）。日期区间写 `date=<yyyyMMdd>-<yyyyMMdd>` + `dateStart/dateEnd=yyyy-MM-dd`，默认近 90 天（今日-89天~今日，跨度≤90天，相对当天计算）。固定参数：`areaId=""`、`dateType=5`、`noBusiOrder=1`、`noSecKillOrder=1`。**响应成功码是 `code=40001` + `message=操作成功`（该系统特例，勿按 0 判断成功）**。
+
+**组件版本差异（源码实证）**：旧版组件（`c54288.js` module 67222）一次渲染 5 张图 `CHAT_TYPE_LIST_TO_RENDER=[1,2,4,5,3]`；新版（`c99530.js`）指标下拉只列 `1/2/4/5`，**缺"在售店数"(chatType=3)**——但接口仍支持 chatType=3，agent 走 API 可取全五项，不受前端下拉限制。
+
+**市场数据 tab 指标（UI 实测 + 响应双证）**：
+
+| 区块 | 来源接口 | 响应字段 | UI 中文 label |
+|---|---|---|---|
+| 市场总体 | `getMarketOverallDataByDrugId` | `sampleStoreCnt/onSaleStoreCnt/salesStoreCnt/pchStoreCnt` + `onSaleStoreCntPercent/salesStoreCntPercent/pchStoreCntPercent` | 样本店数 / 在售店数(占比) / 动销店数(占比) / 采购店数(占比) |
+| TOP10 市场供应 | `getTopDataByDrugId` | `dataList[]:{providerName,cost,percent,storeCnt,price}`（10 家 + "其它"） | 供应商名称 / 出货金额 / 占总市场 / 采购店数 / 出货均价 |
+| 合计 | `getTopDataByDrugId` | `totalCost/percent/totalStoreCnt/avgPrice` | 合计出货金额 / 100% / 采购店数 / 均价 |
+
+**平台 ↔ 市场 同构对照**（源码口径）：平台"客户数/交易均价/销售数量/销售额/在售店数"（chatType 1/2/3/4/5）对应市场侧"采购店数/采购均价/采购金额/采购数量"。市场三接口固定参数 `sourceType=0`，地区 `areaCode/areaId` 默认 `0/0`（全国），候选来自 `getUserAreaGroup`（账号动态，禁止硬编码地区）。
+
+**市场 tab 边界**：统计范围**近 30 天**（与平台 tab 近 90 天不同）；市场全量含线上线下；**仅支持药品类**，非药可能有误差。`providerName` 前端打码（如 `广***`），原始数据带脱敏，不要当固定值。
 
 ### 3.3 销售趋势
 
@@ -204,7 +234,7 @@ drugId=<药师帮ID>&providerId=<当前公司>&drugCode=<商品编码>&group=<�
 
 配套接口：`getVarietyBaseInfo2/v351`、`getProvDrugCodesFromDrugId/v394`。响应 `chart[]:{xKey,amount,money,amountG,moneyG}`，`hasGroupPriv` 是账号权限位。
 
-**UI 实测（2026-12-09）**：打开弹窗调用 `getVarietyBaseInfo2(drugId)` → `getProvDrugCodesFromDrugId(drugId,providerId)` → `getVarietySaleStatistics`。默认区间 **7 天**（如 `20261203-20261209`）；`providerId` 是当前公司 ID（实测 3364）；切换天/周/月只改 `group`，需点"搜索"才重新请求（实测 `group=1→3`）。弹窗含双图：药师帮销量趋势、销售额趋势。
+**UI 实测**：打开弹窗调用 `getVarietyBaseInfo2(drugId)` → `getProvDrugCodesFromDrugId(drugId,providerId)` → `getVarietySaleStatistics`。默认区间 **近 7 天**（相对当天动态计算：`startTime=@days_ago_6`、`endTime=@today`，禁止写死任何日期）；`providerId` 从当前登录凭证动态注入，不是固定值；切换天/周/月只改 `group`，需点"搜索"才重新请求（实测 `group=1→2→3`）。弹窗含双图：药师帮销量趋势、销售额趋势。
 
 ### 3.4 更多报价
 
@@ -258,8 +288,8 @@ else:
 
 | 接口 | 用途 |
 |---|---|
-| `POST /pms-main/drugInfo/getTemField/v2010` | `{subType,providerId}` → `{field,fieldName,value}`；字段叶子 ID 来源 |
-| `POST /pms-main/drugInfo/getMerpDruginfoTem/v8100` | `{subType}` → `{temId,temName,selectField}`；**当前账号模板列表** |
+| `POST /pms-main/drugInfo/getTemField/v2010` | `{subType,providerId}` → `{field,fieldName,value}`；字段叶子 ID 来源。**可见叶子随账号/公司/角色变化，必须本次接口取，禁止写死叶子 ID 集合** |
+| `POST /pms-main/drugInfo/getMerpDruginfoTem/v8100` | `{subType}` → `{temId,temName,selectField}`；**当前账号模板列表，随账号权限变化** |
 | `POST /pms-main/drugInfo/setMerpDruginfoTem/v8100` | 新建/保存模板 |
 | `POST /pms-main/drugInfo/delMerpDruginfoTem/v7160` | `{temId}` 删除模板 |
 
@@ -350,6 +380,24 @@ else:
 - 运输/在途：`onWayAmt60/onWayAmt30/onWayAmt15/requiredAmt60/requiredAmt30/requiredAmt15/notInStockAmt60/notInStockAmt30/notInStockAmt15/undeliverNum60/undeliverNum30/undeliverNum15/whseTransitNum30/whseTransitNum60`
 - 价格/利率：`rationalP4/rationalP4IsValid/rationalP4IsValidStr/p4MarginalProfit28/p4MarginalProfit7/cnUnitPrice30/cnUnitPrice7/p4MinStockPurchasePrice/p4MaxStockPurchasePrice/gwPriceMin/gwPriceSecMin/gwPriceMax/gwPriceSecMax/gwPriceAvg`
 - 其它动态字段：`note/introducer/introducerId/contactor/operator/bpManager/cooperator fields/auditId/showCancelBtn/ysbFlagArr`
+
+**UI 中文标签 ↔ raw key 直达表**（用户问法→字段，补齐上面分组未覆盖的标签；值随账号/商品动态，勿写死）：
+
+| UI 中文标签 | raw key / 来源 | 备注 |
+|---|---|---|
+| 省内排名 / 公司排名 / 商品等级 | 标签组排名类字段（以本次响应实际 key 为准） | §5.2 分组未列 rank 类 key，按响应取 |
+| 库存天数 / 近28天周转天数 | `stockDays30` / `storeDays30` | 近28天与 30 天口径名不一致，以源码语义为准 |
+| 库存上下限 / 合理P4 | `rationalP4` 及库存组 | — |
+| 已请货/未到货/已收货未上架（15/30天） | `onWayAmt15/30`、`requiredAmt15/30`、`undeliverNum15/30` | 金额为amt，数量为num |
+| 历史购进 TOP1-3 / 统筹询价 TOP1-5 | `suppliers`、`enquiries`、`personEnquiry` 明细数组 | TOP 明细在数组内，非独立 key |
+| 线上销售P4毛利率(全国/省内) | `p4MarginalProfit28/7` 系列 | 注意区分"边际利润率"与"毛利率"，口径不同 |
+| 客户数（近28/7天） | `userNum30` / `userNum7` | 有效采购去重客户（云智库口径） |
+| 一口价 / 起配 | `activityData` 组（价格/起配字段） | 模板分组名，响应 key 以实际为准 |
+| 近4周/1周省内均价、全国均价、医保和B2B价 | `cnUnitPrice30/7`、`gwPriceAvg` 等价格组 | — |
+| 营销标签串 | `tagStr/flag`、`leyoFlagStr/provDiyTag` 等 | 标签串为拼接值，勿当单一枚举 |
+| 近28/7天销售各维度 | `sales30/sales7`、`onSales30/7`、`avgOnSalePrice30/7`、`avgPurchaseCost30/7`、`provMarketRate30/7` 等 | "28天"对应 key 后缀 30，命名不一致需注意 |
+
+术语口径（云智库）：**客户数**=统计周期内有效采购去重客户（同一客户多次下单计1家）；**平台均价**=平台本省近7天/近28天成交均价；**销售数量**=统计周期内实际销售/出库数量。完整业务术语见云智库《运营知识库》。
 
 
 ### 5.3 字段配置分组
