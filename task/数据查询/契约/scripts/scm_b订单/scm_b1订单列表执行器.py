@@ -101,7 +101,52 @@ ACTIONS = {'export': {'method': 'POST',
  'cancel_export_task': {'path': '/export-file/file/interruptTask/v100',
                         'method': 'POST',
                         'content_type': 'json',
-                        'defaults': {}}}
+                        'defaults': {}},
+ # 证件错误（/scm-order/drugstore/getStorePicError，入参 storeId + picTitleId[]）
+ 'getStorePicError': {'path': '/scm-order/drugstore/getStorePicError',
+                      'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ # 自定义导出族（详情与参数见契约 §4）
+ 'exportOrderData': {'path': '/export-file/file/exportOrderData/v100',
+                     'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'getSelectFields': {'path': '/export-file/file/getSelectFields/v100',
+                     'method': 'POST', 'content_type': 'json',
+                     'defaults': {'type': 0, 'templateType': 0}},
+ 'getOptionalFields': {'path': '/export-file/file/getOptionalFields/v100',
+                       'method': 'POST', 'content_type': 'json',
+                       'defaults': {'type': 0}},
+ 'getAllCustomizeTemplate': {'path': '/export-file/file/getAllCustomizeTemplate/v100',
+                             'method': 'POST', 'content_type': 'json',
+                             'defaults': {'type': 0}},
+ 'createTemplate': {'path': '/export-file/file/createTemplate/v100',
+                    'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'deleteTemplateById': {'path': '/export-file/file/deleteTemplateById/v100',
+                        'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'getDefaultParamsDesc': {'path': '/scm-order/orderExport/getDefaultParamsDesc',
+                          'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'getEsQuery': {'path': '/scm-order/orderExport/getEsQuery',
+                'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ # 异常标签计数主端点（countKey 对应 collectOver72h/collectOver24h 等）
+ 'orderTopNums': {'path': '/scm-order/wholesaleOrder/orderTopNums',
+                  'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'getHandlingUrgeOrderCount': {'path': '/scm-order/helpAdmin/getHandlingUrgeOrderCount',
+                               'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ # 独立接口：开票信息/电子发票/历史备注/备注/快递/发票便捷语（详见契约 §3.8）
+ 'showInvoice': {'path': '/scm-order/saleOthers/showInvoice',
+                 'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'getInvoiceUrl': {'path': '/scm-order/invoice/record/getInvoiceUrl',
+                   'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'noteLog': {'path': '/scm-order/wholesaleOrder/noteLog',
+             'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'orderNote': {'path': '/scm-order/wholesaleOrder/orderNote',
+               'method': 'POST', 'content_type': 'json', 'defaults': {}},  # 写：orderIds[]+process_note
+ 'returnNoteList': {'path': '/scm-setting/sale/returnNoteList',
+                    'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'delInvById': {'path': '/scm-order/saleOthers/delInvById',
+                'method': 'POST', 'content_type': 'json', 'defaults': {}},  # 写：id，须 --confirm-write
+ 'invoicePromiseMissing': {'path': '/scm-setting/base/invoicePromiseMissing',
+                           'method': 'POST', 'content_type': 'json', 'defaults': {}},
+ 'getColdStatus': {'path': '/scm-order/provider/getColdStatus',
+                   'method': 'POST', 'content_type': 'json', 'defaults': {}}}
 
 if __name__=="__main__":
     raise SystemExit(main({

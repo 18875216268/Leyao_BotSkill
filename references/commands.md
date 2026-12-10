@@ -80,6 +80,26 @@ python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts
 python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --action fastAdjustPriceUploadConfirm --payload-file body.json --confirm-write "用户授权落库"
 ```
 
+SCM 订单列表（scm_b1，自营）常用示例（业务员在订单行内取，勿用 getSalesmenUserInfo 查客户）：
+
+```bash
+# 列出全部 action（当前 40 个）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --list-actions
+# 订单列表查询（--set start=/end= 组装 order_time；tabProcessStatus 默认 1=待处理）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --action list --set start=<起日期> --set end=<止日期> --set tabProcessStatus=8 --set pagesize=5
+# 按客户查业务员：list 搜出订单后从行内取 salesName/salesPhone（药师帮）/leyoPartnerName/leyoPartnerPhone（乐药特推）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --action list --set drugStore=<药店编码或名称>
+# 查看证件（正确端点 /scm-order/drugstore/getCertificateData；入参 orderId/storeId/receiverinfo 从列表行取）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --action detail --set orderId=<订单id> --set storeId=<药店id> --set receiverinfo=<收货地址>
+# 导出订单明细（同步返回 xlsx，文件名后缀 .csv 实为 xlsx；--out 落盘）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --action export --set start=<起日期> --set end=<止日期> --out <输出.xlsx>
+# 自定义导出：取可选字段/已有模板（getSelectFields 需 templateType，执行器已默认注入 type=0）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --action getOptionalFields --set type=0
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --action getAllCustomizeTemplate --set type=0
+# 模板新增/删除属配置写操作，须 --confirm-write（先展示影响、取得同意）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/scm_b订单/scm_b1订单列表执行器.py" --action deleteTemplateById --set templateId=<模板id> --confirm-write "用户授权删除模板"
+```
+
 ## 回池核验
 
 必须检查 items 非空；空结果返回 `ok:false` / `status:not_found`，不能当已核验。
