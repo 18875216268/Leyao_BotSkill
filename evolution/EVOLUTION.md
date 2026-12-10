@@ -201,3 +201,10 @@
 - 精确枚举/规则入 c2 文档 §5.6：客户圈选 userType 3/0/1/2/5、客户类型 9 码、活动类型 9 码、参与活动类型编辑态只读、商品搜索 6 种输入、客户标签两接口辨析（labelList=标签 / provider/list=公司列表）。
 - 执行器动作：c1 +`label_provider_list`(23→24)、c2 +3 action(29→32)。索引 cards 795→799、checksum→`5e935605…`。全套验收绿：eval 62/62 strict 59/59、改造校验 ALIGNED、自检就绪、verify 九项一致。
 - 覆盖度结论：源码 44 条三板块核心路径，执行器现覆盖 41 条；未纳入 3 条均非三板块内（promotion-rule 促销规则 8 条 / coupon/audit 券审核 / policySubsidy 政策补贴审核），待用户定是否扩板块。报告：`03-结果交付区/tms-exhaustive-reverse-20261209.md`。
+
+## v3.1.2 补丁 3（2026-12-10）PMS 商品调价板块原生集成（pms_h商品调价，38 action）
+- 新增板块 `pms_h商品调价`：契约 1 篇（38 端点/action，档位三套编码、审核锁、差异价审批、预览/落库两段式）+ 执行器 1 个（38 ACTIONS，8 个写操作显式 `--confirm-write`）。原生接入 SKILL.md frontmatter/歧义裁决/模块全景、references/commands.md 8 条示例、manifest description，无外部引用。
+- 权限边界：仅自营账号可用；摇钱树/SCM 等非自营账号编辑由使用者自行处理，技能不代操作；首推调价/首推批量调价为用户红线禁区，不提供该 action。
+- 核心增强（向后兼容）：执行器核心支持顶层数组 body（`--payload-file body.json`）、二进制导出直接落盘；审核族 4 个只读 action 显式覆盖为 False，避免被启发式误判为写操作。
+- 索引：cards 806→871、systems=4、docs=50、stale=false。全套验收绿：eval 64/64 strict 61/61、改造校验 ALIGNED、自检就绪、verify_integrity ok、零账号明文、零 .bak/tmp。
+- 交付前两轮严格审计：三路+两路多代理交叉复验，修复前后 A/B 18/18 PASS；召回补「改价格/改单体价」近义问法，核心正例 top1 零退化。

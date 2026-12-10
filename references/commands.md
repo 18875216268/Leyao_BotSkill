@@ -60,6 +60,26 @@ python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts
 python "task/数据查询/查询引擎/文件解密.py" <文件> <密码> [输出目录]
 ```
 
+商品调价（pms_h1）常用示例（`wholesaleId/providerId` 运行时取，禁止写死；档位编码见契约 §4）：
+
+```bash
+# 列出全部 action（当前 38 个）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --list-actions
+# 各档位价格（修改价格弹窗档位源）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --action wholesaleDrugPrice --set wholesaleId=<活动id> --dry-run
+# 审核计数（确认调价是否进审批队列）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --action auditCheckNotice --set "wholesaleIds=json:[<活动id>]"
+# 写操作预览：--dry-run 只构造请求体不发送（不加 --confirm-write）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --action editWholesaleNote --set wholesaleId=<活动id> --set wholesaleNote=<备注> --dry-run
+# 写操作真实提交：须先留原值 + --confirm-write 理由 + 写后复验（只动用户指定活动、守红线）；不要再带 --dry-run
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --action editWholesaleNote --set wholesaleId=<活动id> --set wholesaleNote=<备注> --confirm-write "用户授权调价测试"
+# 批量上传预览（multipart，上传文件解析、不改价格）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --action uploadFastAdjustPrice --file <模板.xlsx> --confirm-write "授权上传预览"
+# 批量确认落库：body 是顶层数组，写入 json 文件后用 --payload-file 传入（顶层 [...]；此时不支持 --set）
+# body.json 内容示例：[{providerId,warehouseId,provDrugCode,fastAdjustPriceRequestList:[{wholesaleId,wholesaleType,updatePriceList:[{name,note,type,value}]}]}]
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_h商品调价/pms_h1商品调价执行器.py" --action fastAdjustPriceUploadConfirm --payload-file body.json --confirm-write "用户授权落库"
+```
+
 ## 回池核验
 
 必须检查 items 非空；空结果返回 `ok:false` / `status:not_found`，不能当已核验。

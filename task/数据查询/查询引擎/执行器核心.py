@@ -418,6 +418,13 @@ def process_export_blob(raw: bytes, out_dir: Path, base_name: str, password: str
 
 
 def follow_export(spec: dict, action: str, out: dict, cred: dict, system: str, login_path: Path, export_dir: Path | None, timeout: int, poll_timeout: int, interval: int):
+    # 同步二进制下载流：响应本身即文件（如调价记录导出 12MB xlsx），直接落盘。
+    # 这类端点由浏览器 <a download>/form submit 触发，fetch 拿到的是二进制而非 JSON 包装。
+    if out.get("binary") and out.get("_raw_bytes"):
+        target = export_dir or (login_path.parent.parent / "exports" / system)
+        base_name = safe_filename(action + ".xlsx")
+        return {"mode": "sync-binary", "status": "DOWNLOADED",
+                **process_export_blob(out["_raw_bytes"], target, base_name, None)}
     data = _json_data(out)
     if not isinstance(data, dict):
         return None
@@ -609,8 +616,12 @@ def send(method: str, url: str, payload: dict, cred: dict, content_type: str, ti
     if system == "pms" and headers.get("module") and not headers.get("__module__"):
         headers["__module__"] = headers["module"]
 
-    body = dict(body_common)
-    body.update(payload or {})
+    # 顶层数组 body（如批量确认 [{...}]）：整段 payload 直接作为请求体，
+    # 公共参数/token 仍由 header 注入；数组元素自身若要带 token/module 由调用方在 payload-file 内给出。
+    array_body = isinstance(payload, list)
+    body = list(payload) if array_body else dict(body_common)
+    if not array_body:
+        body.update(payload or {})
 
     def runtime_value(key):
         if key == "providerId":
@@ -645,7 +656,7 @@ def send(method: str, url: str, payload: dict, cred: dict, content_type: str, ti
         inject_keys = ("providerId", "userId", "platform", "archType", "appVersion", "module", "__module__")
     elif system == "pms":
         inject_keys = ("providerId", "userId", "archType", "platform", "appVersion", "module", "__module__")
-    if inject_keys:
+    if inject_keys and not array_body:
         for key in inject_keys:
             if key not in body:
                 value = runtime_value(key)
@@ -662,7 +673,7 @@ def send(method: str, url: str, payload: dict, cred: dict, content_type: str, ti
                     body[key] = value
         body.setdefault("timestamp", str(int(time.time())))
 
-    if inject and method != "GET" and system != "bi":
+    if inject and method != "GET" and system != "bi" and not array_body:
         body.setdefault("token", token)
         body.setdefault("buildTime", time.strftime("%Y-%m-%d %H:%M:%S"))
 
@@ -670,7 +681,7 @@ def send(method: str, url: str, payload: dict, cred: dict, content_type: str, ti
     if method == "GET":
         from urllib.parse import urlencode
         query = []
-        for key, value in body.items():
+        for key, value in (body.items() if isinstance(body, dict) else []):
             query.append((key, json.dumps(value, ensure_ascii=False) if isinstance(value, (list, dict)) else value))
         if query:
             url += "?" + urlencode(query)
@@ -898,14 +909,32 @@ def main(spec: dict, argv=None) -> int:
         payload[key] = value
     for key, value in (action_spec.get("defaults") or {}).items():
         payload[key] = value
+    # 顶层数组 body：payload-file 的内容为 list 时，直接作为请求体（如批量确认 [{...}]
+    # 这类接口 body 是数组而非对象）。用 --payload-file 传 JSON 数组即可；--set 仍可叠加到
+    # 数组元素不适用，故此时忽略 --set（数组场景无需 set）。
     if args.payload_file:
-        payload.update(json.loads(Path(args.payload_file).read_text(encoding="utf-8")))
-    for item in args.set:
-        if "=" not in item:
-            print(json.dumps(error_result("BAD_SET", "参数必须为 key=value", system, spec["login_path"], action, {"value": item}), ensure_ascii=False))
+        file_payload = json.loads(Path(args.payload_file).read_text(encoding="utf-8"))
+        if isinstance(file_payload, list):
+            payload = file_payload
+            if args.set:
+                print(json.dumps(error_result(
+                    "BAD_SET", "顶层数组 body 不支持 --set；请把完整数组写入 --payload-file",
+                    system, spec["login_path"], action), ensure_ascii=False))
+                return 2
+        elif isinstance(file_payload, dict):
+            payload.update(file_payload)
+        else:
+            print(json.dumps(error_result(
+                "BAD_PAYLOAD", "payload-file 顶层必须是对象或数组",
+                system, spec["login_path"], action), ensure_ascii=False))
             return 2
-        key, value = item.split("=", 1)
-        set_path(payload, key, coerce(value))
+    if isinstance(payload, dict):
+        for item in args.set:
+            if "=" not in item:
+                print(json.dumps(error_result("BAD_SET", "参数必须为 key=value", system, spec["login_path"], action, {"value": item}), ensure_ascii=False))
+                return 2
+            key, value = item.split("=", 1)
+            set_path(payload, key, coerce(value))
 
     cred = load_cred(spec["login_path"], spec.get("account_type"))
     login_meta = None
