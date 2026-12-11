@@ -5,13 +5,15 @@
 | 项 | 内容 |
 |---|---|
 | **适用权限** | **仅自营账号可用（强权限边界）**：pms 商品调价只对**自营账号**开放；摇钱树、SCM 等非自营账号**不适用本板**，其编辑由使用者自行处理，本技能不代操作。凭证 `auth/pms_0登录器.py` 注入；入口/弹窗由 Vuex `buttonModule` 控制（`price_adjust_btn`/`fr_adjust_btn`），非自营/无权限账号连入口都不渲染 |
-| **板块结构** | 1 份契约 `pms_h1商品调价.md`：列表/统计/详情/档位/调价记录/审核/写操作/导出全链路 |
-| **执行器结构** | `scripts/pms_h商品调价/pms_h1商品调价执行器.py`，**38 个 action**（以执行器 ACTIONS 为准） |
+| **板块结构** | 2 份契约：`pms_h1商品调价.md`（调价发起侧：列表/统计/详情/档位/审核/写操作/导出）+ `pms_h2调价记录.md`（调价记录页：全公司日志查询/6筛选项/导出17列字段）|
+| **执行器结构** | `scripts/pms_h商品调价/` 下两份：`pms_h1商品调价执行器.py`（38 action）+ `pms_h2调价记录执行器.py`（3 只读 action：priceAdjustLogList/Chart/Export）；同名 action 以问法分工区分（见 §2）|
 | **响应码** | `code=40001` = 成功，不是错误；`40003` 缺参数、`40004` 参数值非法、`40063` 命中规则、`52002` 功能禁用 |
 
 ## 2. 什么情况下使用
 
-**业务本质**：在 PMS「销售管理→商品调价」页，对已上架/必须处理的活动商品做价格调整、批量调价、备注、审批查看与导出。核心是**多档位价格**（连锁/单体/偏远/省内/周边/KA），档位由后端动态下发，不同账号/活动档位不同。
+**三册分工（调价域）**：`pms_h1商品调价`（发起侧：改价格/批量调价/商品调价页弹窗）、`pms_h2调价记录`（本目录第二册：全公司调价日志查询与导出）、`pms_i调价审核`（审批侧：待审调价/通过拒绝）。三册档位均动态下发、仅自营账号可用。
+
+**业务本质**：在 PMS「销售管理→商品调价」页，对已上架/必须处理的活动商品做价格调整、批量调价、备注、审批查看与导出。核心是**多档位价格**，档位由后端动态下发，不同账号/活动档位不同，禁止硬编码档位名。
 
 | 信号 | 典型问法 | 用哪个 action |
 |---|---|---|
@@ -21,14 +23,16 @@
 | 调价（写） | "商品调价/改价格/直接调价" | `updatePrice`（须授权，按红线） |
 | 快速调价（写） | "快速调价/一键调价" | `fastAdjustPriceBatch`（须授权） |
 | 档位价格 | "各档位价格/改单体价/六档价格" | `wholesaleDrugPrice` / `priceTypeList` |
-| 价格走势/记录 | "调价记录/价格走势/全公司调价日志/导出调价记录/调价记录导出字段/按活动ID查调价记录" | `priceAdjustLogChart` / `priceAdjustLogList` / `priceAdjustLogExport` / `drugInfoByWholesaleId` |
+| 调价记录页（全公司日志） | "全公司调价日志/调价记录列表/导出调价记录/调价记录导出字段/按活动ID查调价记录/查某操作人的调价记录" | **走 `pms_h2调价记录` 执行器**：`priceAdjustLogList` / `priceAdjustLogExport`；活动ID用 `wholesaleDrugId` |
+| 价格走势（商品调价页弹窗） | "价格走势/某商品价格轨迹" | 走 `pms_h1商品调价` 执行器：`priceAdjustLogChart` / `drugInfoByWholesaleId`（单商品上下文）|
+| 调价记录（泛问） | "调价记录/看看调价历史" | 默认走 `pms_h2调价记录` 执行器（全公司日志页）|
 | 审批/审核 | "查看审批/审批记录/待审批数量" | 顶部统计数 `dayAdjustPriceCount`；某活动审核计数 `auditCheckNotice`；审核单列表 `auditingWholesaleList`；审批详情 `checkWholesaleAudit`/`viewAuditItem` |
 | 计数统计 | "待审批几个/顶部统计" | `dayAdjustPriceCount` / `productCount` / `wholesaleDrugCount` |
 | 筛选选项 | "调价筛选选项" | `wholesaleDrugCondList` / `userAreaGroup` |
 | 商品详情 | "商品调价详情/定价建议" | `queryNewDrug` / `fastAdjustPriceList` |
 | 平台数据 | "平台数据/TOP数据" | `lineChartData` / `topData` / `marketOverallData` / `saleStoreNumberChart`（销售店铺数图表）/ `platformDataTimes`（每日剩余次数）/ `drugRecommendIndex` |
 | 操作日志（写） | "记录调价日志" | `saveFastDwrLog` |
-| 导出/模板 | "导出调价记录/下载调价模板/导出已上架" | `exportDrugProductList` / `priceAdjustLogExport` / `wholesaleDrugExport` / `exportOnSaleProductList` / `priceTemplateExport` / `noteTemplateExport` |
+| 导出/模板 | "下载调价模板/导出已上架" | 走 `pms_h1商品调价` 执行器：`exportDrugProductList` / `wholesaleDrugExport` / `exportOnSaleProductList` / `priceTemplateExport` / `noteTemplateExport`；「导出调价记录」走 `pms_h2调价记录` 执行器的 `priceAdjustLogExport` |
 
 ## 3. 什么情况下不能使用
 

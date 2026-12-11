@@ -107,13 +107,7 @@
 | `auditCheckNotice` | `POST /api/sale/getAuditCheckNotice/v393` | 审核计数提示 | `wholesaleIds[]`（form 数组）|
 | `auditingWholesaleList` | `POST /pms-main/channel/listAuditingAdjustPriceWholesale/v18100` | 审核中活动列表 | `providerId/pageNum/pageSize` |
 
-**「销售管理 → 调价记录」页（全公司日志查询）**：
-
-- 筛选项 6 个：`providerId`（店铺，非必填）、`drug`（商品信息，包含匹配）、`drugCode`（商品编码）、`wholesaleDrugId`（活动ID，**不是 `wholesaleId`**）、`opUser`（操作人）、`beginTime`/`endTime`（YYYYMMDD，默认近 7 天，空=不限）。
-- 分页：`page`/`pageSize`，`pageSize` 无硬上限；返回 `data.{total,results[]}`。
-- 单行字段：`wholesaleId`、`drugInfo[]`、`drugCode`、`opContent.{modifiedBefore,modifiedAfter}`（更改前后含档位名）、`opNote`、`opUser`、`opTime`、`maximumPrice`/`minimumPrice`/`hotSalePrice`/`reasonablePrice`/`suggestedPrice`、`beBreakLimit`（1=超过上限 / 2=低于下限 / 0|null=无）。
-- 档位名随子公司与账号权限动态下发，以 `opContent` 实际内容为准，禁止硬编码。
-- 页面明示：**列表中的定价建议是提交审批时刻的快照，非最新数据**。
+> 调价记录页（全公司日志查询与导出）的完整契约见同目录 **`pms_h2调价记录.md`**。本册的 `priceAdjustLogChart` 仅用于商品调价页单商品的价格走势弹窗。
 
 > `auditCheckNotice` 返回 `auditNum`/`passNoticeNum`/`refuseNoticeNum`；`auditingWholesaleList` 响应大（total 可达数千），GET/解析易超时，建议缩小 pageSize 并设长超时。
 
@@ -218,9 +212,7 @@ body：
 | `wholesaleDrugExport` | `POST /channel/wholesaleDrugExport/v1630` | download | 已上架导出 |
 | `exportOnSaleProductList` | `POST /pms-main/channel/exportOnSaleProductList/v18100` | download | 已上架导出（新）|
 
-> **`priceAdjustLogExport` 返回结构**：`data.{fileName, excel}`，`excel` 为二维数组（首行表头），前端据此生成文件；非异步任务。导出字段 17 列（顺序固定）：
-> `活动ID / 批准文号 / 商品ID / 商品名称 / 厂家 / 规格 / 商品编码 / 更改前价格 / 更改后价格 / 修改备注 / 定价建议 / 超限标签 / 操作人 / 操作时间 / 审核状态 / 审核人 / 审核人备注`。
-> 其中「审核状态/审核人/审核人备注」3 列仅在导出中出现，列表接口不返回；超限标签枚举同 `beBreakLimit`。档位名动态，随子公司与账号权限下发，禁止硬编码。
+> 调价记录导出的返回结构与 17 列字段清单见 **`pms_h2调价记录.md`**。
 
 > 导出走浏览器下载流时，需用 `page.on('download')` 捕获；form submit 会导航、不触发 download 事件，用 fetch 验证端点可用性。
 
