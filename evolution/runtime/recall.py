@@ -23,8 +23,11 @@ import core
 from core import tokenize, unit_id, build_df, bm25_score
 from resources import paths
 
-SOURCE_WEIGHT = {"session": 1.3, "feedback": 1.3, "harvested": 1.2,
-                 "pool": 1.1, "builtin": 1.0}
+SOURCE_WEIGHT = {"session": 1.3, "feedback": 1.3,
+                 "pool": 1.1, "builtin": 1.0,
+                 # P0 加固：harvested 是未走 ingest 的原文碎片，质量低于权威单元，
+                 # 权重必须低于 builtin，否则兜底碎片会压制正式契约单元（污染正反馈）。
+                 "harvested": 0.7}
 # 文档侧结构先验：带 executor_path/action 的单元是"可执行取数答案"，
 # 加权它等于补上"这是取数请求"的证据，无需查询侧停用词/同义词表。
 # 实测（2026-12-04，2598 单元）：1.0~1.3 时"毛利"问句 top1 错，1.4 起修复且 8 问全过；
@@ -159,16 +162,26 @@ def _load_index() -> dict:
 # ---------- 现场现取（空框架兜底）----------
 
 def _harvest(query: str, top_k: int) -> list[dict]:
+    """空语料兜底：现场扫契约原文给候选。纯只读——不写盘、不污染正式语料。"""
     skill = Path(__file__).resolve().parents[2]
     refs = skill / "task" / "数据查询" / "契约" / "references"
     if not refs.exists():
         return []
+    # P0 加固：质量门槛——过滤导航箭头、代码片段、裸 URL、纯注释等低质碎片。
+    # 实测（架构审查C）旧实现 top3 含"→ 下钻"导航、row.get(...) 代码、裸 http URL。
+    import re as _re
+    _bad = (_re.compile(r"^(→|<-|->|▶|▼|点击查看|详见)"),
+            _re.compile(r"\b(def |import |row\.get\(|dict\(|self\.|=)"),
+            _re.compile(r"https?://\S+"),
+            _re.compile(r"^(注|备注|说明)[:：]"))
     corpus = []
     for f in sorted(refs.rglob("*.md")):
         board = f.parent.name
         for line in f.read_text(encoding="utf-8", errors="ignore").split("\n"):
             s = line.strip()
             if len(s) < 12 or len(s) > 300 or s.startswith(("#", "---", "```", "|")):
+                continue
+            if any(p.search(s) for p in _bad):
                 continue
             corpus.append({"text": s, "description": s[:300], "board": board})
     if not corpus:
@@ -197,15 +210,9 @@ def _harvest(query: str, top_k: int) -> list[dict]:
                     "use_count": 0, "kind": "harvested", "evidence": None})
         if len(out) >= top_k:
             break
-    try:
-        import ingest as ing
-        units = [{"description": c["description"],
-                  "trigger": [c["description"][:60]],
-                  "tags": ["harvested", c["board"]]}
-                 for _, i in scored[:top_k] for c in [corpus[i]]]
-        ing.ingest(units, "harvested", "harvested_units.json", merge=True)
-    except Exception:
-        pass
+    # P0 加固：移除隐式写盘。旧实现在只读召回里 import ingest 写 harvested_units.json，
+    # 且 except:pass 吞异常；碎片一旦写入永久参与召回（权重1.2>builtin），形成污染正反馈。
+    # 现在 harvest 仅作一次性只读兜底，候选靠 score_semantic 标注为不可比，不进语料层。
     return out
 
 
@@ -279,7 +286,12 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
         # 都等于最后一个被打分单元的值（实测 pool 单元被显示成 builtin）。
         hit_src = o.get("source", "builtin")
         hit_uses = int(o.get("use_count") or 0)
-        key = o.get("executor_path") or o.get("path") or unit_id(u)
+        # P0 加固：一个执行器可承载多个 action（如 scm_b 20+、pms_h1 38），
+        # 旧键 executor_path or path or unit_id 会把同路径不同 action 的单元静默吞掉。
+        # 改为复合键 (path, action)；无 action 的执行器单元退化为 path，文档单元用 unit_id。
+        _ep = o.get("executor_path") or o.get("path")
+        _ac = o.get("action")
+        key = (_ep, _ac) if _ep else unit_id(u)
         if dedup and key in seen_keys:
             continue
         seen_keys.add(key)
