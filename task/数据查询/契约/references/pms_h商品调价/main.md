@@ -21,7 +21,7 @@
 | 调价（写） | "商品调价/改价格/直接调价" | `updatePrice`（须授权，按红线） |
 | 快速调价（写） | "快速调价/一键调价" | `fastAdjustPriceBatch`（须授权） |
 | 档位价格 | "各档位价格/改单体价/六档价格" | `wholesaleDrugPrice` / `priceTypeList` |
-| 价格走势/记录 | "调价记录/价格走势" | `priceAdjustLogChart` / `priceAdjustLogList` / `drugInfoByWholesaleId` |
+| 价格走势/记录 | "调价记录/价格走势/全公司调价日志/导出调价记录/调价记录导出字段/按活动ID查调价记录" | `priceAdjustLogChart` / `priceAdjustLogList` / `priceAdjustLogExport` / `drugInfoByWholesaleId` |
 | 审批/审核 | "查看审批/审批记录/待审批数量" | 顶部统计数 `dayAdjustPriceCount`；某活动审核计数 `auditCheckNotice`；审核单列表 `auditingWholesaleList`；审批详情 `checkWholesaleAudit`/`viewAuditItem` |
 | 计数统计 | "待审批几个/顶部统计" | `dayAdjustPriceCount` / `productCount` / `wholesaleDrugCount` |
 | 筛选选项 | "调价筛选选项" | `wholesaleDrugCondList` / `userAreaGroup` |
