@@ -12,6 +12,7 @@ from 执行器核心 import main
 
 DOC="pms_h1商品调价.md"
 FOLDER="pms_h商品调价"
+TRIGGERS = ["商品调价","改价格","改单体价","直接调价","批量调价","批量调价上传","上传活动价格","一键调价","快速调价","档位价格","各档位价格","六档价格","改活动备注","批量调价模板"]
 SYSTEM="pms"
 LOGIN_PATH=ROOT.parent / "auth" / "pms_0登录器.py"
 DOC_PATH=ROOT.parent / "references" / FOLDER / DOC

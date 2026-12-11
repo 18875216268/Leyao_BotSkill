@@ -1,5 +1,5 @@
 -- 数据快照 v2.0（由 重构建库.py --dump 生成；fts_concept 由触发器自动重建）
--- generated_at: 2026-12-11T15:10:08+08:00
+-- generated_at: 2026-12-11T15:30:59+08:00
 BEGIN;
 DELETE FROM systems;
 INSERT INTO systems(id,name,login,base) VALUES('bi','观远 BI','auth/bi_0登录器.py','https://bi.leyopharm.com');
@@ -26,9 +26,9 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f1批次查询','pms','批次查询','批次查询','仅自营','https://pms.ysbang.cn/#/batch-management/inventory-details','references/pms_f批次管理/pms_f1批次查询.md','scripts/pms_f批次管理/pms_f1批次查询执行器.py','sha1:907e557abf4ec22c7f8adfd98d0fd2402d7a3c28','sha1:abdc2be21e6147e5ddd51ec83e280a636ee102a2');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f2批次宽表','pms','批次宽表','批次宽表','仅自营','https://pms.ysbang.cn/#/batch-management/batch-table','references/pms_f批次管理/pms_f2批次宽表.md','scripts/pms_f批次管理/pms_f2批次宽表执行器.py','sha1:1f4b3cfd256a2d3537dbe381ba6bc98d6016d798','sha1:baa0905ef9ec22dd980a683867f65b683c2658d4');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_g1客户标签管理','pms','客户标签管理','客户标签管理','通用','https://pms.ysbang.cn/#/customer-management/customer-label','references/pms_g客户管理/pms_g1客户标签管理.md','scripts/pms_g客户管理/pms_g1客户标签管理执行器.py','sha1:c590ff9e8cf4535369f2936f6078f6bc30cd9809','sha1:68e9bc8b862a41f839246844411bf33bffa226f1');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_h1商品调价','pms','h商品调价','商品调价','通用','https://pms.ysbang.cn/#/sales-management/price-adjustment','references/pms_h商品调价/pms_h1商品调价.md','scripts/pms_h商品调价/pms_h1商品调价执行器.py','sha1:fb4fdad8a7c1934e0517f02cf542c2709b05f0ac','sha1:8e718eb7a535a3115c8bdbf7a1e079ca3bc06065');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_h2调价记录','pms','h商品调价','调价记录','通用','https://pms.ysbang.cn/#/sales-management/price-adjustment-log','references/pms_h商品调价/调价记录/pms_h2调价记录.md','scripts/pms_h商品调价/调价记录/pms_h2调价记录执行器.py','sha1:cfe6d65f010d6697fc8e5b34455516325290f8c7','sha1:69b463265d57b00da6bae692d2adc0a2bbe84b57');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_i1调价审核','pms','i调价审核','调价审核','通用','https://pms.ysbang.cn/#/sales-management/price-adjustment-audit','references/pms_i调价审核/pms_i1调价审核.md','scripts/pms_i调价审核/pms_i1调价审核执行器.py','sha1:d6f42e6df8f9e901543eb04a8c780e8d72a11d0e','sha1:d8fbf050ae2b9bb249c10e22a656f362c85354a6');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_h1商品调价','pms','h商品调价','商品调价','通用','https://pms.ysbang.cn/#/sales-management/price-adjustment','references/pms_h商品调价/pms_h1商品调价.md','scripts/pms_h商品调价/pms_h1商品调价执行器.py','sha1:fb4fdad8a7c1934e0517f02cf542c2709b05f0ac','sha1:d0da015fff28db619764fa3c21ca5e05a4238034');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_h2调价记录','pms','h商品调价','调价记录','通用','https://pms.ysbang.cn/#/sales-management/price-adjustment-log','references/pms_h商品调价/pms_h2调价记录.md','scripts/pms_h商品调价/pms_h2调价记录执行器.py','sha1:994d63b8fa94646b2351373e09441ca569807c52','sha1:49c40a480e0fc7926a0dbe57d0f6432be0a887e1');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_i1调价审核','pms','h商品调价','调价审核','通用','https://pms.ysbang.cn/#/sales-management/price-adjustment-audit','references/pms_h商品调价/pms_i1调价审核.md','scripts/pms_h商品调价/pms_i1调价审核执行器.py','sha1:17f0c390ebb94f43c01c77618ff24b3e6af5c391','sha1:47cdb758cf259d9c9d0e127914c8c6b0fab4ffc4');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_main','scm','a商品','','通用','','references/scm_a商品/摇钱树/scmyqs_main.md','scripts/scm_a商品/摇钱树/scmyqs_main执行器.py','sha1:ee9a86bfb193456ae44a95d441925eac116d5073','sha1:e2094ebffa8bf220a996439438490c940d14b980');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_商品列表_参数表','scm','a商品','scmyqs_商品列表_参数表','通用','','references/scm_a商品/摇钱树/scmyqs_商品列表_参数表.md','scripts/scm_a商品/摇钱树/scmyqs_商品列表_参数表执行器.py','sha1:fd63bcb4a1c03f7ac5d56d0225c6e8b088ea0c94','sha1:68f36d96bba5a753a23077a1f65ce98d98ad316d');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_scm_scmyqs_商品列表商品查询','scm','a商品','scmyqs_商品列表商品查询','通用','','references/scm_a商品/摇钱树/scmyqs_商品列表商品查询.md','scripts/scm_a商品/摇钱树/scmyqs_商品列表商品查询执行器.py','sha1:5a3f36a8ee9923264e803b99871e815161991e8d','sha1:db86711da45a0142e7c4e240f60c2785fd292993');
@@ -10874,8 +10874,8 @@ INSERT INTO stopword(word) VALUES('最近');
 INSERT INTO stopword(word) VALUES('目前');
 DELETE FROM meta;
 INSERT INTO meta(k,v) VALUES('schema_version','2.1');
-INSERT INTO meta(k,v) VALUES('data_checksum','sha256:a78900e25ebaaf3657a2baba862dc65a15db4b455d6dc8f434f0815fa7ee1c94');
-INSERT INTO meta(k,v) VALUES('generated_at','2026-12-11T15:10:07+08:00');
+INSERT INTO meta(k,v) VALUES('data_checksum','sha256:c3fd833d4c5e48e601134143e1f3970eb354cf3b782756df5cc878c4086c9a26');
+INSERT INTO meta(k,v) VALUES('generated_at','2026-12-11T15:30:58+08:00');
 INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 52, "card": 906, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3380, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
 INSERT INTO meta(k,v) VALUES('build_tool_version','重构建库.py/2.0');
 COMMIT;

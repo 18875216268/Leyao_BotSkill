@@ -9,13 +9,15 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
-sys.path.insert(0,str(ROOT.parent.parent.parent / "查询引擎"))
+sys.path.insert(0,str(ROOT.parent.parent / "查询引擎"))
 from 执行器核心 import main
 
 DOC="pms_h2调价记录.md"
+FOLDER="pms_h商品调价"
+TRIGGERS = ["调价记录","调价记录列表","全公司调价日志","导出调价记录","调价记录导出字段","按活动ID查调价记录","查某操作人的调价记录","看看调价历史","按商品编码查调价记录"]
 SYSTEM="pms"
-LOGIN_PATH=ROOT.parent.parent / "auth" / "pms_0登录器.py"
-DOC_PATH=ROOT.parent.parent / "references" / "pms_h商品调价" / "调价记录" / DOC
+LOGIN_PATH=ROOT.parent / "auth" / "pms_0登录器.py"
+DOC_PATH=ROOT.parent / "references" / FOLDER / DOC
 DEFAULT_BASE="https://pms.ysbang.cn"
 ACTIONS = {
  'priceAdjustLogList': {'method':'POST','path':'/pms-main/channel/priceAdjustLogList/v100','content_type':'json',

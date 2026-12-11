@@ -107,6 +107,12 @@ def collect_executors() -> list:
         if board not in cache:
             cache[board] = _board_questions(board)
         questions = cache[board]
+        # 执行器可用 TRIGGERS 常量声明专属问法（平铺多文档板块按册区分）：
+        # 有则用专属列表替代板块共用问法，避免同 board 多执行器 trigger 雷同导致并列串板。
+        tm = re.search(r'^TRIGGERS\s*=\s*\[([^\]]*)\]', text, re.M)
+        if tm:
+            own = [x.strip().strip('"\'') for x in tm.group(1).split(",") if x.strip()]
+            questions = [x for x in own if len(x) >= 2]
         # 同板块多执行器共用 §2 表，补册名/权限后缀区分（scm_a商品 15 个执行器）
         stem = f.stem.replace("执行器", "")
         suffix = re.sub(r"^scm(zy|qs)_", "", stem).replace("_", "")

@@ -13,7 +13,8 @@ sys.path.insert(0,str(ROOT.parent.parent / "查询引擎"))
 from 执行器核心 import main
 
 DOC="pms_i1调价审核.md"
-FOLDER="pms_i调价审核"
+FOLDER="pms_h商品调价"
+TRIGGERS = ["商品调价审核","待审核的调价","调价审核列表","有哪些活动要审","价格档位审核","批量通过","批量拒绝","批量通过调价申请","批量拒绝调价","拒绝原因有哪些","通过备注有哪些","审核上传图片","审核备注拒绝原因","这条调价申请同意","撤销审核"]
 SYSTEM="pms"
 LOGIN_PATH=ROOT.parent / "auth" / "pms_0登录器.py"
 DOC_PATH=ROOT.parent / "references" / FOLDER / DOC
