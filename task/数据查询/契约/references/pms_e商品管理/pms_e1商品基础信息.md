@@ -20,7 +20,7 @@
 > **动态数据原则**
 > - `providerId/warehouseId/userId/token/buildTime` 均来自当前登录态或登录器，不写死。
 > - **模板是动态账号数据**：必须调用 `getMerpDruginfoTem/v8100` 获取当前账号模板。`temId=-1/-2/-3` 是前端内置语义；正整数 `temId` 及 `selectField` 是账号快照，换账号/权限后可能不同。
-> - 动态候选（负责人、客户、商品、标签、地区、仓库）以接口返回为准；本文枚举中的实测数量只是当前账号快照。
+> - 动态候选（负责人、客户、商品、标签、地区、仓库）以接口返回为准；本文枚举数量仅为参考，以实时候选为准。
 
 ### 1.2 文档全景图
 
@@ -84,24 +84,24 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 商品 | `drugKeyword` | 文本，占位"乐药编码，商品编码，名称" | — |
 | 厂家 | `factory` | 文本，占位"请输入厂家" | `searchFactory/v370` |
 | SPU编码 | `spuCode` | 文本，占位"请输入SPU编码" | — |
-| 厂牌营销方 | `enterprise` | 文本，占位"请输入厂牌营销方" | 源码中文标签"厂牌营销方" |
+| 厂牌营销方 | `enterprise` | 文本，占位"请输入厂牌营销方" | 厂牌营销方 |
 | 批准文号 | `approval` | 文本，占位"请输入批准文号" | — |
 | 业务标签 | `busiFlag[0..6]` | 默认全选 `1..7` | 多选；UI 选项"全部/YQS/首推/集采/控销/普品/总代/白牌控销" |
-| 结算标签 | `settleFlag` | 空，单选 | 源码中文标签"结算标签" |
-| 新品标签 | `drugFlag` | 空，多选 | 源码 `defaultForm.drugFlag`；非 `settleFlag` |
+| 结算标签 | `settleFlag` | 空，单选 | 结算标签 |
+| 新品标签 | `drugFlag` | 空，多选 | 非 `settleFlag` |
 | 考核标签 | `checkFlag[0..]` | `1`，多选 | `1考核/2不考核/3不考核审批中`；默认由 `j0(providerId)` 生成 |
 | Top标签 | `topFlag` | 空，单选 | `getTopFlagSelect/v1000` |
 | 平台上架状态 | `ysbFlag[0..]` | 空，多选 | `ysbFlagList/v1000`；UI 选项"未上架/已上架" |
-| 是否缺货 | `isOutOfStock` | 空，单选 | 源码中文标签"是否缺货"（非"是否贴牌"） |
-| 商品状态 | `isOut[0..]` | 空，多选 | 源码中文标签"商品状态"，`defaultForm.isOut=[]` |
+| 是否缺货 | `isOutOfStock` | 空，单选 | 非"是否贴牌" |
+| 商品状态 | `isOut[0..]` | 空，多选 | 多选 |
 | 效期小于 | `validDateNum` | 数字，占位"请输入天数" | — |
 | 无动销大于 | `noSale` | 数字，占位"请输入天数" | 受统计卡快捷联动重置 |
 | 库存天数大于 | `stockDay` | 数字，占位"请输入天数" | 受统计卡快捷联动重置 |
 | 库存数量 | `stockNum[0..]` | 空，多选 | UI 选项"全部/无库存/除占用高于上限/除占用低于下限" |
-| 新补货标签 | `needReplenish[0..]` | 空，多选 | 源码 `defaultForm.needReplenish=[]` |
+| 新补货标签 | `needReplenish[0..]` | 空，多选 | 多选 |
 | 最后创建采购订单时间 | `lastPchDate` | 日期区间（开始/结束） | el-date-editor daterange |
 | 标签筛选 | `leyoTags/provTags` | 空，多选 | `el-select ly-tags-select`；乐药标签/供应商标签 |
-| 中药SPU编码 | `cmSpuCode` | 文本，占位"中药SPU编码,如spz111" | 源码本有，UI 展开区可填 |
+| 中药SPU编码 | `cmSpuCode` | 文本，占位"中药SPU编码,如spz111" | 展开区可填 |
 
 > 数组类字段一律以 `字段[0],字段[1]...` 索引提交（form 表单）。
 
@@ -109,6 +109,7 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 
 | 控件 | 接口 |
 |---|---|
+| 品种基础信息（按 drugId） | `/api/Purchase/getVarietyBaseInfo2/v351`，参数 `drugId`，响应 `approval/drugName/factory/spec`；供下游查询取商品名/规格等基础字段 |
 | 负责人 | `/pms-main/drugInfo/getChildrenValidUser/v7160` |
 | 厂牌项目经理 | `/pms-main/drugInfo/bpManagerChooseList/v15120` |
 | Top标签 | `/pms-main/drugInfo/getTopFlagSelect/v1000` |
@@ -129,7 +130,7 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 3 | 缺货率 | 30 | `stockCost/purchaseCost` |
 | 4 | 近效期 | 180 | `newDrugCost` |
 
-快捷项：`库存>30天/60天/90天` 实测写 `dayCond=30/60/90`；近效期 `100天内/270天内` 文案来自源码，请求以实际点击为准。
+快捷项：`库存>30天/60天/90天` 写 `dayCond=30/60/90`；近效期 `100天内/270天内`，请求以实际点击为准。
 
 **统计卡快捷筛选的互斥重置**（必须复现，否则筛选串味）：
 
@@ -140,7 +141,7 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 3 | 清仓 | 清 `stockDay/noSale/stockNum`；写 `checkFlag=[CHECK常量]` |
 | 4 | 其他 | 清 `stockDay/noSale/stockNum` |
 
-> 这解释了实测中"无动销大于"填入后变空：点击统计卡快捷项会把 `noSale` 重置。三个数字筛选（滞销天数/无动销天数/库存数量）互斥，不可叠加。
+> "无动销大于"填入后变空：点击统计卡快捷项会把 `noSale` 重置。三个数字筛选（滞销天数/无动销天数/库存数量）互斥，不可叠加。
 
 ### 2.5 字段配置
 
@@ -161,6 +162,8 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 录入报价 | 打开 `DialogAdditionalSave`；保存接口 `saveIndividualEnquiry/v940`，写操作，未提交 |
 | 备注 | 打开编辑框；保存 `editNote/v370`，payload `{providerId,provDrugCode,note}`，写操作，未提交 |
 
+> 上述两个保存接口是 UI 写端点（写操作，须显式授权），不纳入执行器 action 守恒；执行器仅承载本契约的只读查询能力。
+
 ### 3.2 平台数据 / 市场数据
 
 商品行情（平台五项 / 市场三接口 / 推荐指数 / 地区 / 配额）见同目录 **`pms_e2商品平台数据.md`**。
@@ -179,7 +182,7 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 兄弟公司总数 | `POST /api/purchaseNew/getOtherComLowerPriceCount/v940` | 同上除分页 |
 | 结算方式 | `POST /api/setting/getCloseTypesArr/v437` | 公共参数 |
 
-筛选：报价时间 `近7/14/30/90天`；排序 `按换算价排序/按时间排序`；明细 `包含/不包含剔除明细`。默认实测 `sortType=2`、`excluded=true`。
+筛选：报价时间 `近7/14/30/90天`；排序 `按换算价排序/按时间排序`；明细 `包含/不包含剔除明细`。默认 `sortType=2`、`excluded=true`。
 
 默认筛选为 **近14天 / 按换算价排序 / 不包含剔除明细 / 10条每页**。渠道报价走**独立域** `pms.leyopharm.com`（非 ysb），JSON body `{"goodsCode":"<编码>","providerId":"<公司ID>","sortType":2,"excluded":true,"uploadCtimeStart":"yyyy-MM-dd 00:00:00","uploadCtimeEnd":"yyyy-MM-dd 23:59:59"}`。兄弟公司报价列表多带 `order=ctime-desc`。**条件边界**：弹窗 tab 随商品资格变化——商品只有"渠道报价"一个 tab，历史购进/兄弟公司报价/结算方式仅符合资格的商品触发，非每次必调。
 
@@ -202,7 +205,7 @@ else:
 
 补货模板导出使用 `temId=-3`，走 `POST /pms-main/merpUser/addReplenishDrugInfoTask/v18110`（json）。两条异步分支均返回 `{exportInfoType, exportInfoId}`。
 
-实测要点（form 分支与 json 分支**参数形态不同**，不可互换）：
+要点（form 分支与 json 分支**参数形态不同**，不可互换）：
 
 - 计数接口带 `temId` 时，响应 `data` 除 `count` 外还含 `header[]`（模板展开的表头，按 `selectField` 顺序）、`filename`（模板名）、`pageSize=2000`。导出请求本身只带 `temId`，不带 `selectField`。
 - `addDrugInfoTask` / `addReplenishDrugInfoTask` 的 body 是 json 版筛选条件：`busiFlag` / `checkFlag` / `drugFlag` / `isOut` / `needReplenish` / `ysbFlag` / `leyoTags` / `provTags` 为**数组**，日期 `lastPchDate` 为 `null`，其余标量用字符串；`temId` 与 form 分支共用同一 ID。
@@ -250,21 +253,21 @@ else:
 
 ### 4.3 任务中心
 
-`POST /pms-main/merpUser/getExportTaskListByType/v7220`，body `{current,size,total,type}`（`type=1` 商品基础数据；实测 body 还带登录态注入的 `token/buildTime`）。返回 `data:{total,size,current,pages,records[]}`。
+`POST /pms-main/merpUser/getExportTaskListByType/v7220`，body `{current,size,total,type}`（`type=1` 商品基础数据；body 还带登录态注入的 `token/buildTime`）。返回 `data:{total,size,current,pages,records[]}`。
 
-**单条任务记录字段**（实测）：`id/fileType/fileName/ctime/overTime/estimateTime/fileStatus/url/userName/beEncrypt/fileStatusText`。
+**单条任务记录字段**：`id/fileType/fileName/ctime/overTime/estimateTime/fileStatus/url/userName/beEncrypt/fileStatusText`。
 
 | 字段 | 含义 |
 |---|---|
-| `fileStatus` | `0进行中/1已完成/2已过期/3已删除/4导出失败`；源码中性判断 `fileStatus===1`，变体中 `1或4且url` 可下载 |
-| `beEncrypt` | `1`=导出包加密（实测导出包均为 1）；前端据此显示密码列 |
+| `fileStatus` | `0进行中/1已完成/2已过期/3已删除/4导出失败`；`fileStatus===1`，变体中 `1或4且url` 可下载 |
+| `beEncrypt` | `1`=导出包加密；前端据此显示密码列 |
 | `overTime` | 下载链接过期时间 |
 | `estimateTime` | 进行中任务的预计完成时间，UI 显示"进行中（预计结束: …）" |
 | `url` | 下载直链（`pms-img.ysbang.cn/…zip`），`window.open` 打开，不做前端解密 |
 
 **列表 UI 规则**：仅展示近 1 个月任务；列 `任务名称(fileType)/文件名称(fileName)/申请时间(ctime)/任务进度(fileStatus)`；操作列"下载"仅 `fileStatus=1&&url` 出现；密码列"查看"仅 `fileStatus=1` 出现。
 
-**密码查看链路**（实测）：
+**密码查看链路**：
 
 1. `POST /pms-main/merpUser/getExportPassword/v7220`，body `{id:<任务id>}` → 返回 `data.password`（24 字符 base64 样式解压密码）。
 2. 前端显示密码后 **30 秒自动打码**为 `********`（防偷窥，非解密）。
@@ -319,7 +322,7 @@ else:
 | UI 中文标签 | raw key / 来源 | 备注 |
 |---|---|---|
 | 省内排名 / 公司排名 / 商品等级 | 标签组排名类字段（以本次响应实际 key 为准） | §5.2 分组未列 rank 类 key，按响应取 |
-| 库存天数 / 近28天周转天数 | `stockDays30` / `storeDays30` | 近28天与 30 天口径名不一致，以源码语义为准 |
+| 库存天数 / 近28天周转天数 | `stockDays30` / `storeDays30` | 近28天与 30 天口径名不一致，以字段语义为准 |
 | 库存上下限 / 合理P4 | `rationalP4` 及库存组 | — |
 | 已请货/未到货/已收货未上架（15/30天） | `onWayAmt15/30`、`requiredAmt15/30`、`undeliverNum15/30` | 金额为amt，数量为num |
 | 历史购进 TOP1-3 / 统筹询价 TOP1-5 | `suppliers`、`enquiries`、`personEnquiry` 明细数组 | TOP 明细在数组内，非独立 key |
