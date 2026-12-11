@@ -103,7 +103,7 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 | 标签筛选 | `leyoTags/provTags` | 空，多选 | `el-select ly-tags-select`；乐药标签/供应商标签 |
 | 中药SPU编码 | `cmSpuCode` | 文本，占位"中药SPU编码,如spz111" | 源码本有，UI 展开区可填 |
 
-> 以上 25 字段的中文标签↔参数名映射来自 `FilterComponent` 渲染源码（`c4998.js`）与 `VarietyDataList.defaultForm`（`c6842.js`），并经 UI DOM 逐个核对；参数形态经填值搜索的真实请求体证实。数组类字段一律以 `字段[0],字段[1]...` 索引提交（form 表单）。
+> 数组类字段一律以 `字段[0],字段[1]...` 索引提交（form 表单）。
 
 ### 2.3 字典接口
 
@@ -131,7 +131,7 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 
 快捷项：`库存>30天/60天/90天` 实测写 `dayCond=30/60/90`；近效期 `100天内/270天内` 文案来自源码，请求以实际点击为准。
 
-**统计卡快捷筛选的互斥重置**（源码 `searchUnsale(type)`，开发时必须复现，否则筛选串味）：
+**统计卡快捷筛选的互斥重置**（必须复现，否则筛选串味）：
 
 | type | 动作 | 对展开查询字段的影响 |
 |---:|---|---|
@@ -181,7 +181,7 @@ stockDay=<库存天数>&topFlag=<Top标签>&lastPchDate=<采购日期区间>&cmS
 
 筛选：报价时间 `近7/14/30/90天`；排序 `按换算价排序/按时间排序`；明细 `包含/不包含剔除明细`。默认实测 `sortType=2`、`excluded=true`。
 
-**UI 实测（2026-12-09）**：默认筛选为 **近14天 / 按换算价排序 / 不包含剔除明细 / 10条每页**。渠道报价走**独立域** `pms.leyopharm.com`（非 ysb），实测 JSON body `{"goodsCode":"<编码>","providerId":"<公司ID>","sortType":2,"excluded":true,"uploadCtimeStart":"yyyy-MM-dd 00:00:00","uploadCtimeEnd":"yyyy-MM-dd 23:59:59"}`。兄弟公司报价列表多带 `order=ctime-desc`。**条件边界**：弹窗 tab 由 `isShowMorePrice(row)` 决定——本次商品只有"渠道报价"一个 tab，历史购进/兄弟公司报价/结算方式仅符合资格的商品触发，非每次必调。
+默认筛选为 **近14天 / 按换算价排序 / 不包含剔除明细 / 10条每页**。渠道报价走**独立域** `pms.leyopharm.com`（非 ysb），JSON body `{"goodsCode":"<编码>","providerId":"<公司ID>","sortType":2,"excluded":true,"uploadCtimeStart":"yyyy-MM-dd 00:00:00","uploadCtimeEnd":"yyyy-MM-dd 23:59:59"}`。兄弟公司报价列表多带 `order=ctime-desc`。**条件边界**：弹窗 tab 随商品资格变化——商品只有"渠道报价"一个 tab，历史购进/兄弟公司报价/结算方式仅符合资格的商品触发，非每次必调。
 
 **备注**（§3.1 补充）：点击仅打开"填写备注"弹窗（`textarea`，无预填），不点"确定"不产生写请求；保存才调 `editNote/v370`。
 
@@ -233,7 +233,7 @@ else:
 - 必选叶子 `1/2/3/4/5` 恒禁用：乐药编码、商品编码、商品名称、商品规格、商品厂家。
 - 新建默认 `selectField=[1,2,3,4,5]`；名称必填、trim 后不可重名、最长 20 字；模板上限 10。
 - 导出请求本身只带 `temId`，不带 `selectField`；字段由服务端按模板展开。
-- `subType=0` 对应 `warehouseId="0"`，否则为 `1`。当前账号实测：`subType=0` 返回 3 模板/148 字段；`subType=1` 返回 1 模板/133 字段。**换账号后以接口返回为准，不要复用本文的 temId 快照。**
+- `subType=0` 对应 `warehouseId="0"`，否则为 `1`。**模板与字段数量随账号变化，以接口返回为准，不要复用快照。**
 
 写入 payload：
 
@@ -258,11 +258,11 @@ else:
 |---|---|
 | `fileStatus` | `0进行中/1已完成/2已过期/3已删除/4导出失败`；源码中性判断 `fileStatus===1`，变体中 `1或4且url` 可下载 |
 | `beEncrypt` | `1`=导出包加密（实测导出包均为 1）；前端据此显示密码列 |
-| `overTime` | 下载链接过期时间（实测申请后约 7 天） |
+| `overTime` | 下载链接过期时间 |
 | `estimateTime` | 进行中任务的预计完成时间，UI 显示"进行中（预计结束: …）" |
 | `url` | 下载直链（`pms-img.ysbang.cn/…zip`），`window.open` 打开，不做前端解密 |
 
-**列表 UI 规则**（源码 `SyncExport` 组件）：仅展示近 1 个月任务；列 `任务名称(fileType)/文件名称(fileName)/申请时间(ctime)/任务进度(fileStatus)`；操作列"下载"仅 `fileStatus=1&&url` 出现；密码列"查看"仅 `fileStatus=1` 出现。
+**列表 UI 规则**：仅展示近 1 个月任务；列 `任务名称(fileType)/文件名称(fileName)/申请时间(ctime)/任务进度(fileStatus)`；操作列"下载"仅 `fileStatus=1&&url` 出现；密码列"查看"仅 `fileStatus=1` 出现。
 
 **密码查看链路**（实测）：
 
@@ -301,7 +301,7 @@ else:
 
 ### 5.2 主查询响应原始字段
 
-实测 `myDrugsInfoV2 → data.list[0]` 共 200 个 key。按 UI 子板块归类：
+`myDrugsInfoV2 → data.list[0]` 返回大量原始字段（数量随版本变化，以响应为准）。按 UI 子板块归类：
 
 - 商品信息：`providerId/drugCode/leyoDrugCode/drugId/drugName/pack/factory/permitHolder/drugForm/drugCate/prescriptCls/barcode/approval/approvalEnd/place/otherGoodsCode/spuCode/cmSpuCode/enterprise/meterPack/midPack/productCode`
 - 标签：`assFlag/ysbFlag/checkFlag/cfAuditFlag/drugFlag/cashcowFlag/merpDrugInfoPrFlag/grade/drugFlagStr/checkFlagStr/leyoFlagStr/prFlagStr/frFlagStr/tagStr/leyoDiyTag/provDiyTag/speTag`
