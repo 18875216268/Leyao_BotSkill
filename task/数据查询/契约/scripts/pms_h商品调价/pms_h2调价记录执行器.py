@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """pms_h2调价记录.md 文档级执行器（薄包装；契约见 references/pms_h商品调价/，实现见共享核心）。
-本册处理全公司调价日志的查询与导出；调价发起见 pms_h1，审批见 pms_i1。
+本册处理全公司调价日志的查询与导出；调价发起见 pms_h1，审批见 pms_h3。
 """
 from __future__ import annotations
 import sys

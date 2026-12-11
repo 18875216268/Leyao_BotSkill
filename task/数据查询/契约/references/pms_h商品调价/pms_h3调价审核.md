@@ -1,7 +1,7 @@
 # 调价审核 API 契约（PMS 销售管理）
 
 > 页面：`https://pms.ysbang.cn/#/sales-management/price-adjustment-audit`（PMS → 销售管理 → 商品调价审核）。
-> 执行器：`scripts/pms_h商品调价/pms_i1调价审核执行器.py`（一文档一执行器，ACTIONS 与本文端点守恒）。
+> 执行器：`scripts/pms_h商品调价/pms_h3调价审核执行器.py`（一文档一执行器，ACTIONS 与本文端点守恒）。
 > 与 `pms_h商品调价`（调价发起侧）是不同页面、不同接口族：本板处理**别人提交的调价申请**的通过/拒绝。
 > 账号值与 ID 均为占位，由登录态注入或用户指定，禁止硬编码。
 
