@@ -66,6 +66,19 @@ python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts
 python "task/数据查询/查询引擎/文件解密.py" <文件> <密码> [输出目录]
 ```
 
+新品引入（pms_i，两册：`pms_i1新品搜索选品` 6 action / `pms_i2新品申请记录` 1 action）常用示例：
+- 范围：**平台全量商品（含本店未引入）**；已引入商品走 pms_e1。
+- 拿到 drugId 后查行情/趋势走 pms_e2/e3。
+
+```bash
+# 搜索选品（6维：keyword/cnName/approval/factory/drugId/pack，多条件AND，至少给一个）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_i新品引入/pms_i1新品搜索选品执行器.py" --action getNewDrugSearchList --set approval=<批准文号> --dry-run
+# 候选详情（46字段基础信息）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_i新品引入/pms_i1新品搜索选品执行器.py" --action getNewDrugDetail --set drugId=<药师帮ID> --dry-run
+# 申请记录（form 接口，module=prod_pull；auditStatus 0待审/1通过/2拒绝，applyType 0选自系统/1自主填写）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_i新品引入/pms_i2新品申请记录执行器.py" --action newDrugApplyList --set page=1 --set pageSize=10 --dry-run
+```
+
 商品调价（pms_h1）常用示例（`wholesaleId/providerId` 运行时取，禁止写死；档位编码见契约 §4）：
 
 ```bash
