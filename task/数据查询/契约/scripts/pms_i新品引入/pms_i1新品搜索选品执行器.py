@@ -20,7 +20,7 @@ DOC_PATH=ROOT.parent / "references" / FOLDER / DOC
 DEFAULT_BASE="https://pms.ysbang.cn"
 TRIGGERS=[
     "新品引入", "选品", "搜索商品", "平台全量商品", "未引入商品",
-    "候选商品", "候选商品详情", "查看候选基础信息", "查平台有哪些商品", "新品搜索", "引入选品",
+    "候选商品", "候选商品详情", "候选商品基础信息", "查看候选基础信息", "查平台有哪些商品", "新品搜索", "引入选品",
 ]
 ACTIONS = {
     'getNewDrugSearchList': {'method': 'POST',

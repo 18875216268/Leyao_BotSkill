@@ -20,7 +20,7 @@ DOC_PATH=ROOT.parent / "references" / FOLDER / DOC
 DEFAULT_BASE="https://pms.ysbang.cn"
 TRIGGERS=[
     "销售趋势", "销量趋势", "销售额趋势", "某商品卖得好不好",
-    "近7天销量", "商品销量图", "销量统计图",
+    "近7天销量", "商品销量图", "销量统计图", "品种销售统计", "getVarietySaleStatistics",
 ]
 ACTIONS = {
     'getVarietySaleStatistics': {'method': 'POST',
