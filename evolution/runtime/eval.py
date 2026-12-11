@@ -67,7 +67,7 @@ def eval_evidence():
     # 用与业务语料零 bigram 重叠的查询（避免"无关/完全"等常见词误命中）
     res = recall.search_with_evidence("饕餮 phage99 醍醐", 3)
     ev = res.get("evidence")
-    ok = bool(ev and ev.get("verdict") in ("corpus_missing", "query_mismatch", "low_relevance"))
+    ok = bool(ev and ev.get("verdict") in ("corpus_missing", "query_mismatch", "low_relevance", "empty_query"))
     add("evidence:未命中给证据", ok,
         f"verdict={ev.get('verdict') if ev else None} verdict字段={list(ev.keys()) if ev else []}")
 

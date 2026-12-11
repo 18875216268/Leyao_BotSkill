@@ -111,9 +111,11 @@ def _age_days(ts: str) -> float:
 # ---------- 真索引缓存 ----------
 
 def _assets_version() -> str:
-    """inbox 全部 json（含归档）的 (name,size,mtime_ns) → hash。
+    """inbox 资产 hash + 索引代码指纹 → version。
 
     归档文件必须纳入：correct/distill 改归档后，被归档单元要立刻退出召回。
+    代码指纹（A1 治理）必须纳入：core.tokenize / recall._text_of / 权重链一变，
+    缓存里的 docs/df 就过期；旧实现只 hash 资产，改分词后静默沿用旧 token。
     """
     h = hashlib.sha1()
     inbox = paths.inbox_dir()
@@ -124,6 +126,13 @@ def _assets_version() -> str:
                 h.update(f"{f.name}|{st.st_size}|{st.st_mtime_ns};".encode())
             except Exception:
                 pass
+    # A1：影响索引内容的代码文件按内容 hash（不是 mtime，避免无意义重建）。
+    here = Path(__file__).resolve().parent
+    for code in (here / "core.py", here / "recall.py"):
+        try:
+            h.update(b"|code|" + code.read_bytes())
+        except Exception:
+            pass
     return h.hexdigest()[:16]
 
 
@@ -219,7 +228,12 @@ def _harvest(query: str, top_k: int) -> list[dict]:
 # ---------- evidence（未命中给证据，不下结论）----------
 
 def _evidence(query: str, units: list[dict], df: dict) -> dict:
+    """未命中证据（A4 治理）：给 agent 可换问法的线索，不下武断结论。"""
     qt = tokenize(query)
+    if not qt:
+        # A4：空 query 单独判定，不误报 corpus_missing。
+        return {"verdict": "empty_query", "missing_terms": [], "present_terms": [],
+                "related_terms": [], "corpus_size": len(units)}
     present = [t for t in qt if t in df]
     missing = [t for t in qt if t not in df]
     if not present:
@@ -228,8 +242,16 @@ def _evidence(query: str, units: list[dict], df: dict) -> dict:
         verdict = "query_mismatch"     # 部分词有，可能是问法/拆词问题
     else:
         verdict = "low_relevance"
+    # A4：related_terms 排除查询自身的完整 token（避免回显）。
+    # 中文 bigram 下"前2/后2字"比较退化为精确相等，纯包含关系又因 df 多是
+    # 长度2的 bigram 而恒空——改用"共享单字"作关联信号：两个 bigram 共享
+    # 一个字即视为相关（如"欠款"↔"欠款额"、"客户"↔"客户名"），并按 df 排序。
+    qset = set(qt)
+    qchars = {c for c in "".join(qt) if not c.isascii()}
     related = sorted(
-        [t for t in df if any(t[:2] == q[:2] or t[-2:] == q[-2:] for q in qt[:6])],
+        [t for t in df if t not in qset and len(t) >= 2
+         and t.isascii() == False  # ASCII 词（detail/pool/inject）非中文近义线索
+         and (set(t) & qchars)],
         key=lambda t: -df[t])[:5]
     return {"verdict": verdict, "missing_terms": missing,
             "present_terms": present, "related_terms": related,
@@ -308,7 +330,8 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
             } if (o.get("executor_path") or o.get("action")) else None,
             # 导航类单元（如扩展资源 app.md）无执行器，命中后给可读全文路径。
             # 仅对有 path 且非执行器单元填充，保持与 execute 语义不混淆。
-            "read_path": ("task/" + str(o["path"]).lstrip("/"))
+            # A6：path 统一 as_posix，消除 Windows 反斜杠与 execute.path 风格不一致。
+            "read_path": ("task/" + Path(str(o["path"]).lstrip("/")).as_posix())
                          if (o.get("path") and not o.get("executor_path")) else None,
             "unit_id": unit_id(u),
             "pool_id": o.get("pool_id"),   # pool 来源单元回池核验用；builtin 为 None
@@ -330,11 +353,10 @@ def search_with_evidence(query: str, top_k: int = 5, *, min_score: float = 0.0) 
     units = index["units"]
     if not units:
         fresh = _harvest(query, top_k)
+        # A4 修正：复用 _evidence，空 query 得 empty_query、其它得 corpus_missing，
+        # 不再硬编码 verdict（旧实现空 query+空语料误报 corpus_missing）。
         return {"hits": fresh, "count": len(fresh),
-                "evidence": None if fresh else {"verdict": "corpus_missing",
-                                                "missing_terms": tokenize(query),
-                                                "present_terms": [], "related_terms": [],
-                                                "corpus_size": 0}}
+                "evidence": None if fresh else _evidence(query, units, {})}
     ev = _evidence(query, units, index["df"])
     return {"hits": [], "count": 0, "evidence": ev}
 

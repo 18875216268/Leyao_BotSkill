@@ -35,7 +35,7 @@
 | 命中元数据 | v4.2：source/use_count 逐条取自当前命中单元（修复末条变量串味）|
 | 近重复 | ingest Jaccard≥0.58 标 duplicate_of（不物理删），recall 过滤 |
 | 缓存 | cache/index.json 带资产 hash，变更自动失效 |
-| evidence | 未命中返回 corpus_missing / query_mismatch + missing_terms |
+| evidence | 未命中返回 corpus_missing / query_mismatch / low_relevance / empty_query + missing_terms（四种 verdict，以 commands.md 为准）|
 | 回归 | `python -S evolution/runtime/eval.py` 强断言（含元数据/追溯/跨批次/端到端/版本一致性/架构行为探针/迁移隔离测试/ACTIONS三层守恒），退出码非 0 即阻断 |
 
 ## v2.4.0 架构收口（2026-12-04）
@@ -208,3 +208,5 @@
 - 核心增强（向后兼容）：执行器核心支持顶层数组 body（`--payload-file body.json`）、二进制导出直接落盘；审核族 4 个只读 action 显式覆盖为 False，避免被启发式误判为写操作。
 - 索引：cards 806→871、systems=4、docs=50、stale=false。全套验收绿：eval 64/64 strict 61/61、改造校验 ALIGNED、自检就绪、verify_integrity ok、零账号明文、零 .bak/tmp。
 - 交付前两轮严格审计：三路+两路多代理交叉复验，修复前后 A/B 18/18 PASS；召回补「改价格/改单体价」近义问法，核心正例 top1 零退化。
+
+> 补记（2026-12-11）：上文历史段「verdict 三种」为当时状态；现为四种（含 empty_query），以 references/commands.md 为准。

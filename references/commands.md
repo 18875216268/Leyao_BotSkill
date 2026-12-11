@@ -27,7 +27,7 @@ python -S evolution/runtime/memos_client.py recall "本月出库金额口径"
 python -S evolution/runtime/memos_client.py recall "成本优势率怎么算" --top-k 10
 ```
 
-未命中（hits 为空）时结果自带 `evidence`：`verdict`（`corpus_missing`=库里没有这些词 / `query_mismatch`=问法或拆词问题 / `low_relevance`=词在但分数不足）、`missing_terms`（缺席词）、`present_terms`（命中词）、`related_terms`（相近词）、`corpus_size`。换问法据此：删口语修饰（"上个月/怎么样"）、用 `related_terms` 替代表述、补 `missing_terms` 指向的业务对象词；多轮无果如实说没找到，不编造。
+未命中（hits 为空）时结果自带 `evidence`：`verdict`（`corpus_missing`=库里没有这些词 / `query_mismatch`=问法或拆词问题 / `low_relevance`=词在但分数不足 / `empty_query`=空问法）、`missing_terms`（缺席词）、`present_terms`（命中词）、`related_terms`（相近词）、`corpus_size`。换问法据此：删口语修饰（"上个月/怎么样"）、用 `related_terms` 替代表述、补 `missing_terms` 指向的业务对象词；多轮无果如实说没找到，不编造。
 
 ## 调执行器：先看 action，再 dry-run 预览，最后真实取数
 
