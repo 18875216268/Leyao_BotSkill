@@ -1,5 +1,5 @@
 -- 数据快照 v2.0（由 重构建库.py --dump 生成；fts_concept 由触发器自动重建）
--- generated_at: 2026-12-11T15:43:54+08:00
+-- generated_at: 2026-12-11T17:52:44+08:00
 BEGIN;
 DELETE FROM systems;
 INSERT INTO systems(id,name,login,base) VALUES('bi','观远 BI','auth/bi_0登录器.py','https://bi.leyopharm.com');
@@ -22,7 +22,9 @@ INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VA
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d1出库统计PRO','pms','出库统计 PRO','出库统计PRO','仅自营','https://pms.ysbang.cn/#/sales-management/sales-statistics-pro/main','references/pms_d销售管理/pms_d1出库统计PRO.md','scripts/pms_d销售管理/pms_d1出库统计PRO执行器.py','sha1:a492c6ca6e253f76028f7f1e8b82910d7fbcef59','sha1:b8351cc6841be9d036659562d1754e19274e2f94');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d2促销毛利管理','pms','促销毛利管理','促销毛利管理','仅自营','https://pms.ysbang.cn/#/sales-management/promotion-profit-monitor/list','references/pms_d销售管理/pms_d2促销毛利管理.md','scripts/pms_d销售管理/pms_d2促销毛利管理执行器.py','sha1:debdd35a4035a927136fff850b18b72b6cd5b1eb','sha1:b8caffcb9b09568eb2eb5857444f10fb463f0ccd');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_d3商品活动管理','pms','商品活动管理','商品活动管理','仅自营','https://pms.ysbang.cn/#/sales-management/goods-activity-manage','references/pms_d销售管理/pms_d3商品活动管理.md','scripts/pms_d销售管理/pms_d3商品活动管理执行器.py','sha1:af017f99ea6d09d9f716d612585bbfe4eb9e3b90','sha1:7d05c57c6d531a7c962c4c29394a2510f3369c44');
-INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_e1商品基础信息','pms','商品基础信息','商品基础信息','仅自营','https://pms.ysbang.cn/#/goods-management/variety','references/pms_e商品管理/pms_e1商品基础信息.md','scripts/pms_e商品管理/pms_e1商品基础信息执行器.py','sha1:d24c039ddc0adb3734a8db9605773982867821a7','sha1:041e4746ebf73cc6fce12f69f137e2338abff492');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_e1商品基础信息','pms','商品基础信息','商品基础信息','仅自营','https://pms.ysbang.cn/#/goods-management/variety','references/pms_e商品管理/pms_e1商品基础信息.md','scripts/pms_e商品管理/pms_e1商品基础信息执行器.py','sha1:251898128bf35705b83e9af63dcac5629b2ac838','sha1:a312233016f9adaf80a35391526efc94335398dd');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_e2商品平台数据','pms','e商品管理','商品平台数据','通用','','references/pms_e商品管理/pms_e2商品平台数据.md','scripts/pms_e商品管理/pms_e2商品平台数据执行器.py','sha1:2ffbd991e94b5afb6ca3eec9de825c9779c4d8f0','sha1:2780ceef696a7c684b866dcdb31c5aaaea7b30e2');
+INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_e3商品销售趋势','pms','e商品管理','商品销售趋势','通用','','references/pms_e商品管理/pms_e3商品销售趋势.md','scripts/pms_e商品管理/pms_e3商品销售趋势执行器.py','sha1:dd57b684cec0b77d97b07ff2cd515cf04ffc8de1','sha1:836ab9de6e41e3434b3bcc6d16cec517a1c2759c');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f1批次查询','pms','批次查询','批次查询','仅自营','https://pms.ysbang.cn/#/batch-management/inventory-details','references/pms_f批次管理/pms_f1批次查询.md','scripts/pms_f批次管理/pms_f1批次查询执行器.py','sha1:907e557abf4ec22c7f8adfd98d0fd2402d7a3c28','sha1:abdc2be21e6147e5ddd51ec83e280a636ee102a2');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_f2批次宽表','pms','批次宽表','批次宽表','仅自营','https://pms.ysbang.cn/#/batch-management/batch-table','references/pms_f批次管理/pms_f2批次宽表.md','scripts/pms_f批次管理/pms_f2批次宽表执行器.py','sha1:1f4b3cfd256a2d3537dbe381ba6bc98d6016d798','sha1:baa0905ef9ec22dd980a683867f65b683c2658d4');
 INSERT INTO doc(id,system,board,name,permission,url,md,exe,doc_hash,exe_hash) VALUES('d_pms_g1客户标签管理','pms','客户标签管理','客户标签管理','通用','https://pms.ysbang.cn/#/customer-management/customer-label','references/pms_g客户管理/pms_g1客户标签管理.md','scripts/pms_g客户管理/pms_g1客户标签管理执行器.py','sha1:c590ff9e8cf4535369f2936f6078f6bc30cd9809','sha1:68e9bc8b862a41f839246844411bf33bffa226f1');
@@ -494,16 +496,7 @@ INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getSubPro
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getRoleTypeInfo','getRoleTypeInfo');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getPersonDrugInfoFields','getPersonDrugInfoFields');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','setPersonDrugInfoFields','setPersonDrugInfoFields');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getPlatformDataTimes','getPlatformDataTimes');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getVarietyBaseInfo2','getVarietyBaseInfo2');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getDrugRecommendIndex','getDrugRecommendIndex');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getUserAreaGroup','getUserAreaGroup');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getLineChartDataByDrugId','getLineChartDataByDrugId');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getTopDataByDrugId','getTopDataByDrugId');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getMarketOverallDataByDrugId','getMarketOverallDataByDrugId');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getDrugSaleStoreNumberForChart','getDrugSaleStoreNumberForChart');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getVarietySaleStatistics','getVarietySaleStatistics');
-INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getProvDrugCodesFromDrugId','getProvDrugCodesFromDrugId');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','data','data');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','listLines','listLines');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','getOtherComLowerPriceList','getOtherComLowerPriceList');
@@ -519,6 +512,15 @@ INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','exportPas
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','passwordNum','passwordNum');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','warehouse_options','warehouse_options');
 INSERT INTO card(doc,action,name) VALUES('d_pms_e1商品基础信息','search_factory','search_factory');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e2商品平台数据','getPlatformDataTimes','getPlatformDataTimes');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e2商品平台数据','getDrugRecommendIndex','getDrugRecommendIndex');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e2商品平台数据','getUserAreaGroup','getUserAreaGroup');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e2商品平台数据','getLineChartDataByDrugId','getLineChartDataByDrugId');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e2商品平台数据','getTopDataByDrugId','getTopDataByDrugId');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e2商品平台数据','getMarketOverallDataByDrugId','getMarketOverallDataByDrugId');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e2商品平台数据','getDrugSaleStoreNumberForChart','getDrugSaleStoreNumberForChart');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e3商品销售趋势','getVarietySaleStatistics','getVarietySaleStatistics');
+INSERT INTO card(doc,action,name) VALUES('d_pms_e3商品销售趋势','getProvDrugCodesFromDrugId','getProvDrugCodesFromDrugId');
 INSERT INTO card(doc,action,name) VALUES('d_pms_f1批次查询','query_variety','query_variety');
 INSERT INTO card(doc,action,name) VALUES('d_pms_f1批次查询','variety_sum','variety_sum');
 INSERT INTO card(doc,action,name) VALUES('d_pms_f1批次查询','query_batch','query_batch');
@@ -10874,8 +10876,8 @@ INSERT INTO stopword(word) VALUES('最近');
 INSERT INTO stopword(word) VALUES('目前');
 DELETE FROM meta;
 INSERT INTO meta(k,v) VALUES('schema_version','2.1');
-INSERT INTO meta(k,v) VALUES('data_checksum','sha256:079108bebf355f5401ef31d8c96176080f045269c9756680d206752014bfd7e6');
-INSERT INTO meta(k,v) VALUES('generated_at','2026-12-11T15:43:54+08:00');
-INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 52, "card": 906, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3380, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
+INSERT INTO meta(k,v) VALUES('data_checksum','sha256:1b01a1af0f4dd1fbc2ae5deccdb592e4e393dd5153f3f4630f101dac70182fc2');
+INSERT INTO meta(k,v) VALUES('generated_at','2026-12-11T17:52:43+08:00');
+INSERT INTO meta(k,v) VALUES('counts','{"systems": 4, "doc": 54, "card": 906, "field": 2320, "concept": 1088, "field_concept": 2320, "concept_link": 432, "alias": 3380, "stopword": 23, "identifier": 336, "fts_concept": 1088}');
 INSERT INTO meta(k,v) VALUES('build_tool_version','重构建库.py/2.0');
 COMMIT;

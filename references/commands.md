@@ -43,15 +43,21 @@ python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts
 python -S evolution/runtime/memos_client.py execute "<执行器>" --action submit --confirm-write "<理由>"
 ```
 
-商品基础信息（pms_e1）常用示例（`drugId/providerId/temId` 一律运行时取，禁止写死）：
+商品管理（pms_e，三册平铺：`pms_e1商品基础信息` 31 action / `pms_e2商品平台数据` 7 / `pms_e3商品销售趋势` 2）常用示例（`drugId/providerId/temId` 一律运行时取，禁止写死）：
 
 ```bash
-# 列出全部 action（当前 40 个）
+# 列出各册 action（每册 --list-actions 只列本册声明）
 python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --list-actions
-# 商品列表（筛选参数见契约 §2.2）
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e2商品平台数据执行器.py" --list-actions
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e3商品销售趋势执行器.py" --list-actions
+# 商品列表 / 反查 drugId（e1，筛选参数见契约 §2.2）
 python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --action query --set drugKeyword=<关键词> --dry-run   # 每个 --set 只带一个 key=value，可多次重复；参数名见契约 §2.2
-# 平台数据五维：先查/扣次数，再按 chatType 1..5 取客户数/交易均价/在售店数/销售数量/销售额（契约 §3.2）
-python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --action getDrugSaleStoreNumberForChart --set id=<drugId> --set countType=1 --set chatType=1
+# 平台数据五维（e2）：先查次数（不带 isAdd），再按 chatType 1..5 取客户数/交易均价/在售店数/销售数量/销售额
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e2商品平台数据执行器.py" --action getPlatformDataTimes --set drugCode=<商品编码>
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e2商品平台数据执行器.py" --action getDrugSaleStoreNumberForChart --set id=<drugId> --set countType=1 --set chatType=1
+# 销售趋势（e3）：先 drugId 换商品编码，再取趋势
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e3商品销售趋势执行器.py" --action getProvDrugCodesFromDrugId --set drugId=<drugId> --set providerId=<当前公司>
+python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e3商品销售趋势执行器.py" --action getVarietySaleStatistics --set drugId=<drugId> --set drugCode=<商品编码> --set group=1 --set startTime=<起> --set endTime=<止>
 # 导出 action 默认自动下载/轮询/解密（用 --no-export-follow 禁用）；--export-dir 指定落盘目录
 python -S evolution/runtime/memos_client.py execute "数据查询/契约/scripts/pms_e商品管理/pms_e1商品基础信息执行器.py" --action export --set temId=<模板ID> --export-dir <输出目录>
 # 查导出任务列表（密码/解密链路由 follow_export 自动串联）

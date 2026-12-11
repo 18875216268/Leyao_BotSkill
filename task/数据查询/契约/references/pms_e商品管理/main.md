@@ -1,15 +1,19 @@
-# pms_e商品管理 · PMS 商品主数据（自营）
+# pms_e 商品管理 · PMS 商品主数据（自营）
+
+> 本文件是 `pms_e商品管理/` **文件夹级业务说明与路由指引**，统辖同目录平铺的三份契约（e1 商品基础信息 / e2 商品平台数据 / e3 商品销售趋势），不是某一册的专属板块。
 
 ## 1. 基本信息
 
 | 项 | 内容 |
 |---|---|
 | **适用权限** | PMS 自营账号，凭证 `auth/pms_0登录器.py` 注入 |
-| **板块结构** | 1 份契约 `pms_e1商品基础信息.md`，商品主数据全链路（档案/筛选/销量统计/比价/字段模板）|
-| **执行器结构** | `scripts/pms_e商品管理/pms_e1商品基础信息执行器.py`，实测 **40 个 action**（以执行器 ACTIONS 为准）：主查询 query、count、detail、销量统计、比价、字段模板等|
-| **数据规模** | 商品总量约 8.6 万（实测 count=86706，动态值勿写死）；query 返回约 200 个 raw key（以契约 §5.2 为准） |
+| **板块结构** | 3 份契约平铺：`pms_e1商品基础信息.md`（档案/筛选/反查/比价/字段模板/导出，31 action）+ `pms_e2商品平台数据.md`（平台五项/市场三接口/配额，7 action）+ `pms_e3商品销售趋势.md`（销量/销售额趋势，2 action）|
+| **执行器结构** | `scripts/pms_e商品管理/` 下平铺三份，目录镜像 references：`pms_e1商品基础信息执行器.py`(31) / `pms_e2商品平台数据执行器.py`(7) / `pms_e3商品销售趋势执行器.py`(2)；一文档一执行器，合计 40 action|
+| **数据规模** | 商品总量为动态值（query count 实时取，禁止写死）；query 返回约 200 个 raw key（以契约 §5.2 为准） |
 
 ## 2. 什么情况下使用
+
+**三册分工**：`pms_e1商品基础信息`=商品档案与反查（按任一标识查其余）、筛选、比价、字段模板、导出；`pms_e2商品平台数据`=平台五项/市场三接口/推荐指数/配额；`pms_e3商品销售趋势`=近7天销量/销售额趋势。三册均以 `drugId`（药师帮ID）定位商品；若用户只给商品名称/批准文号/编码，先用 e1 主查询反查 drugId，再查行情或趋势。
 
 **业务本质**：查**商品本身**的档案数据——**不含公司内部销售数据**，只反映商品属性、库存周转、平台/市场行情。两大高价值用法：①任务中缺商品信息时，用任一已知标识（商品编码/乐药编码/药师帮 ID/批准文号）反查其它未知项（采购负责人、厂牌负责人、厂家、国药准字等）；②需要判断行情（是否涨价/跌价、卖得好不好、市占率）时，查平台数据/市场数据接口参考。**限制**：只能查当前账号权限公司下存在的品种，不存在的查不到。
 
@@ -17,10 +21,10 @@
 |---|---|---|
 | 商品列表/关键词/SPU 查 | "查商品/按SPU找/商品详情" | `query` / `count` / `detail` |
 | 缺货/效期/无动销筛选 | "找无动销商品/近效期商品/库存天数" | `query` + §2.2 筛选项 |
-| 品种销量统计/趋势 | "某品种销量/趋势/市场整体" | `getVarietySaleStatistics` / `getLineChartDataByDrugId` / `getMarketOverallDataByDrugId` |
+| 销量/销售额趋势 | "某品种销量趋势/销售额趋势/近7天销量" | 走 `pms_e3商品销售趋势`：`getVarietySaleStatistics`（先 `getProvDrugCodesFromDrugId` 换编码）|
 | 候选字典 | "供应商/厂家/厂牌/仓库候选" | `getMerpProvider` / `search_factory` / `warehouse_options` |
 | 商品信息反查（已知查未知） | "这个品种的采购负责人/厂牌负责人/厂家/国药准字/商品编码/乐药编码/药师帮ID 是什么" | `query` / `detail`（按任一标识查其余）|
-| 行情/市占判断 | "这品种卖得好不好/涨降价没有/市场行情/省内市占率/全国市占率" | 平台数据 / 市场数据接口（`getVarietySaleStatistics` 等）|
+| 行情/市占判断 | "这品种卖得好不好/涨降价没有/市场行情/省内市占率/全国市占率" | 走 `pms_e2商品平台数据`：`getDrugSaleStoreNumberForChart`(chatType1-5) / 市场三接口；先 `getPlatformDataTimes` 查次数 |
 | 比价/历史采购价 | "比价/历史采购价" | `getOtherComLowerPriceList` / `listLines` / `data` |
 | 个人字段模板 | "字段显示模板/自定义字段" | `getPersonDrugInfoFields` / `setPersonDrugInfoFields` / `getMerpDruginfoTem` |
 | 平台/市场五维查询 | "查某商品客户数/交易均价/在售店数/销售数量/销售额" 或 "市场总体/TOP10供应商" | 先 `getPlatformDataTimes` 查/扣次数，再 `getDrugSaleStoreNumberForChart`（chatType 1..5）+ `getMarketOverallDataByDrugId` / `getTopDataByDrugId`；详见契约 §3.2 |
@@ -33,7 +37,7 @@
 | ❌ 本板块不适用 | 原因 |
 |---|---|
 | 用 `list` 查商品 | `list` 是厂牌项目经理候选接口，单独调用报 HTTP_ERROR/404——主查询是 `query` |
-| 把商品总量写死 | count 是动态值（实测从 86678 变 86706），每次现取 |
+| 把商品总量写死 | count 是动态值，每次现取 |
 | 凭字段名猜 200+ 字段语义 | 字段语义以契约 §5（源码逆向）为准 |
 | 把模板/字段配置硬编码 | 个人字段配置是动态账号数据 |
 | 未授权执行写操作 | `setPersonDrugInfoFields` 等是写操作——须用户明确要求、改前留原值 |
@@ -48,7 +52,7 @@
 | 名词 | 业务含义 / 口径边界 |
 |---|---|
 | **商品主数据** | 商品基础档案：名称、规格、厂家、批准文号、SPU、乐药编码、价格等；**只反映商品本身，不含公司销售数据**（销售看 bi_a/d1）。字段覆盖商品信息/标签/库存周转/近15-30天在途/历史购进/统筹询价/补货建议/近7-28天销售/市场价格参考/商品满足度等约 200 项，完整清单在契约 §5 |
-| **平台数据 / 市场数据** | 商品在药师帮**平台**的销售、客户数（非本店铺，仅供参考）与市场行情——判断品种热度、涨跌价、市占率时查；不是本公司销售口径 |
+| **平台数据 / 市场数据** | 商品在药师帮**平台**的销售、客户数（非本店铺，仅供参考）与市场行情——判断品种热度、涨跌价、市占率时查；不是本公司销售口径。完整契约与接口见 `pms_e2商品平台数据.md` |
 | **SPU / 乐药编码 / 药师帮ID** | 三种商品标识：SPU=标准化商品单元，乐药编码=内部编码，药师帮ID=平台编码——别混用 |
 | **业务标签 / 考核标签 / 结算标签** | `busiFlag`/`checkFlag`/`settleFlag`，用于筛分商品；默认值见 §4.2 |
 | **动销 / 无动销** | 有销售/无销售；`noSale`=无动销天数，用于找滞销商品 |
@@ -60,7 +64,7 @@
 | 词族 | 区别要点 |
 |---|---|
 | **筛选默认值** | `busiFlag[0..6]` 默认全选 1..7（首推自动补 6）；`checkFlag[0]` 默认 1（1考核/2不考核/3不考核审批中）；`settleFlag` 默认空；`validDateNum`/`noSale`/`stockDay` 为数字阈值 |
-| **销量与趋势** | `getVarietySaleStatistics`=品种销量统计、`getLineChartDataByDrugId`=趋势、`getMarketOverallDataByDrugId`=市场整体 |
+| **销量与趋势** | `getVarietySaleStatistics`=近7天销量/销售额趋势（见 `pms_e3商品销售趋势.md`）；`getLineChartDataByDrugId`=市场采购曲线、`getMarketOverallDataByDrugId`=市场整体（见 `pms_e2商品平台数据.md`）——三者分属不同册，勿混 |
 | **比价与采购** | `getOtherComLowerPriceList`=其他公司低价、`listLines`/`data`=历史采购价 |
 | **字段模板** | `getPersonDrugInfoFields`/`setPersonDrugInfoFields`=个人字段配置、`getMerpDruginfoTem`=模板——动态账号数据 |
 
