@@ -203,7 +203,7 @@ def eval_full_loop():
                 code = mc.cmd_distill(argparse.Namespace(dry_run=False))
             return code, json.loads(buf.getvalue())
 
-        code1, r1 = call_distill()
+        _, r1 = call_distill()
         du = json.loads((ib / "distilled_units.json").read_text(encoding="utf-8"))
         da = json.loads((ib / "archive.json").read_text(encoding="utf-8"))
         add("闭环:蒸馏落盘一致",
@@ -880,7 +880,7 @@ def eval_doc_purity():
               "开发工作区", "app.js", "chunk ")
     # 原则文档必须列举禁用词，属守门自身声明，显式排除；文本文档全部纳入扫描
     docs = [f for f in root.rglob("*")
-            if f.is_file() and f.suffix in (".md", ".txt")
+            if f.is_file() and f.suffix in (".md", ".txt", ".json")
             and "_backup" not in f.as_posix() and f.name != "PRINCIPLES.md"]
     hits = []
     for f in docs:

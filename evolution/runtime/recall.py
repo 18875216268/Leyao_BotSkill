@@ -19,7 +19,6 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import core
 from core import tokenize, unit_id, build_df, bm25_score
 from resources import paths
 
@@ -140,7 +139,7 @@ def _load_index() -> dict:
     """构建或命中完整缓存：{units, docs, df, avgdl}。
 
     完整缓存（含 units + docs）一次读盘省掉 load+tokenize+df 三步——
-    # 缓存命中后打分开销显著下降。
+    缓存命中后打分开销显著下降。
     version 校验覆盖全部 inbox json（含归档），资产变更即失效。
     """
     version = _assets_version()
@@ -306,8 +305,8 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
         u = units[i]
         o = u.get("others") or {}
         # v4.2 修复：命中元数据必须逐条取自当前单元。
-        # 旧实现复用打分循环的 src/uses，导致所有 hit 的 source/use_count
-        # 来源标记需按实际来源透传，避免误标。
+        # 命中元数据逐条取自当前单元，来源与计数按实际透传，避免误标。
+        # 旧实现复用打分循环的 src/uses 会导致全部 hit 的来源与计数相同。
         hit_src = o.get("source", "builtin")
         hit_uses = int(o.get("use_count") or 0)
         # P0 加固：一个执行器可承载多个 action（如 scm_b 20+、pms_h1 38），

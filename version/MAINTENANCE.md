@@ -24,9 +24,9 @@ Leyao_BotSkill/                      ← 技能根 = 本包，唯一正版
 │   │   │   └── scripts/             执行器薄包装：DOC + ACTIONS
 │   │   ├── 查询引擎/                基础 / 字段库 / 建索引 / 初始化 / 自检 / 改造校验 / 反查字段中文名 / 执行器核心
 │   │   └── 数据区/                  schema.sql · data.sql · 索引源.schema.json · README.md
-│   └── 扩展资源/方法论/             复盘汇报 / HTML / 思维模型 / 公共技能 / 公共经验
+│   └── 扩展资源/方法论/             复盘汇报 / HTML / 思维模型 / 公共技能 / 公共经验 / 目标拆解 / 维护
 ├── evolution/                       L3 自我进化层：注册→召回→使用→反馈→蒸馏→归档→退役
-│   ├── runtime/                     core · recall · session · ingest · memos_client · eval
+│   ├── runtime/                     core · recall · session · ingest · memos_client · eval · disable
 │   ├── register/                    register_task · sync_pool · verify_integrity
 │   ├── loader/                      pool-api.md · registry.json（池地址唯一源）
 │   │   └── scripts/                 hub.py（回池）· registry.py（读取注册表）· pool.py · common.py

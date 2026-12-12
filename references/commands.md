@@ -22,6 +22,8 @@ python -S evolution/register/sync_pool.py             # 落 inbox
 
 ## 问 OS（语义摘要 + 执行器路径 + pool_id + reason；未命中带 evidence）
 
+`reason` 为命中类别与来源的复合标记（`常规单元:builtin` / `harvested:fragment`），供 agent 判断结果可信度与消费方式。
+
 ```bash
 python -S evolution/runtime/memos_client.py recall "本月出库金额口径"
 python -S evolution/runtime/memos_client.py recall "成本优势率怎么算" --top-k 10
