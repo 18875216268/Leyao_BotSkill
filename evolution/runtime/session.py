@@ -170,9 +170,14 @@ def correct(question: str, correct_answer: str, *, old_unit_id: str = "") -> dic
         archived = []
         if p.exists():
             try:
-                archived = json.loads(p.read_text(encoding="utf-8"))
-            except Exception:
-                archived = []
+                loaded = json.loads(p.read_text(encoding="utf-8"))
+            except Exception as e:
+                # archive 损坏时严禁按空列表重写（会抹掉全部归档），停止并报告。
+                return {"corrected": False, "error": "archive_corrupt_refuse_write",
+                        "detail": str(e), "archived": None}
+            if not isinstance(loaded, list):
+                return {"corrected": False, "error": "archive_invalid_shape", "archived": None}
+            archived = loaded
         if not any(a.get("id") == old_unit_id for a in archived):
             archived.append({"id": old_unit_id, "reason": correct_answer[:200],
                              "superseded_by": new["unit_id"], "ts": _now()})

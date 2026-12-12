@@ -225,9 +225,18 @@ def cmd_distill(args) -> int:
             existing_a = []
             if apath.exists():
                 try:
-                    existing_a = json.loads(apath.read_text(encoding="utf-8"))
+                    loaded = json.loads(apath.read_text(encoding="utf-8"))
                 except Exception:
-                    existing_a = []
+                    # 归档损坏时拒绝写入，避免抹掉全部历史（与 disable/correct 一致）。
+                    print(json.dumps({"ok": False, "error": "archive_corrupt_refuse_write",
+                                      "msg": "archive.json 解析失败，未写入，请人工修复"},
+                                     ensure_ascii=False))
+                    return 1
+                if not isinstance(loaded, list):
+                    print(json.dumps({"ok": False, "error": "archive_invalid_shape"},
+                                     ensure_ascii=False))
+                    return 1
+                existing_a = loaded
             known = {a.get("id") for a in existing_a}
             apath.write_text(json.dumps(
                 existing_a + [a for a in archived if a["id"] not in known],
