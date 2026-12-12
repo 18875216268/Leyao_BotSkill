@@ -774,6 +774,12 @@ def eval_architecture():
                  for h in nav_hits)
     add("闭环:read_path可解析", nav_ok,
         f"nav_hits={len(nav_hits)} paths={[h.get('read_path') for h in nav_hits[:2]]}")
+    # reason 字面契约：常规命中为 {kind}:{source}（含冒号），不为空串。
+    reason_ok = bool(hits) and all(
+        isinstance(h.get("reason"), str) and ":" in h["reason"] and h["reason"].strip()
+        for h in hits)
+    add("闭环:reason字面契约", reason_ok,
+        f"reasons={[h.get('reason') for h in hits[:3]]}")
     harvest_home = os.environ.get("LEYAO_SEED_HOME")
     os.environ["LEYAO_SEED_HOME"] = str(mt / "empty")
     try:
