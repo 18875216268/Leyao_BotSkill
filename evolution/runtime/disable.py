@@ -131,24 +131,17 @@ def disable(unit_ident: str, *, reason: str = "", dry_run: bool = False) -> dict
                 "archive_healthy": _archive_ok,
                 "warning": None if _archive_ok else "archive.json 损坏，实际执行将被拒绝"}
 
-    # archive 解析失败时严禁按空列表重写——那会抹掉全部既有归档。
-    # 停止并返回错误，交由人修复 archive.json 后重试。
-    entries = []
-    if archive_path.exists():
-        try:
-            loaded = json.loads(archive_path.read_text(encoding="utf-8"))
-        except Exception as e:
-            return {"ok": False, "error": "archive_corrupt_refuse_write",
-                    "detail": str(e), "written": False,
-                    "msg": "archive.json 解析失败，已停止写入以避免抹档，请人工修复后重试"}
-        if not isinstance(loaded, list):
-            return {"ok": False, "error": "archive_invalid_shape",
-                    "written": False, "msg": "archive.json 顶层非数组，停止写入"}
-        entries = loaded
-    entries.append(tomb)
-    archive_path.parent.mkdir(parents=True, exist_ok=True)
-    archive_path.write_text(json.dumps(entries, ensure_ascii=False, indent=1),
-                            encoding="utf-8")
+    # 锁内读-改-写：根治并发丢失更新（原锁外读快照+锁内全量替换会丢 tombstone）。
+    import eventstore
+    def _add(entries):
+        if not isinstance(entries, list):
+            raise ValueError("archive_invalid_shape")
+        if any(a.get("id") == uid for a in entries):
+            return None  # 幂等：已禁用则不重复
+        return entries + [tomb]
+    r = eventstore.mutate("archive.json", _add)
+    if not r.get("ok"):
+        return {"ok": False, "error": r.get("error"), "written": False}
     return {"ok": True, "id": uid, "written": True,
             "source_file": origin.name, "physical_delete": False,
             "archive": str(archive_path)}

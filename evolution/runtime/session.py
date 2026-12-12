@@ -137,8 +137,8 @@ def credit(unit_ident: str, verdict: str, *, note: str = "") -> dict:
             if (fu.get("id") or unit_id(fu)) == (target.get("id") or unit_id(target)):
                 file_units[i] = target
                 break
-        target_file.write_text(json.dumps(file_units, ensure_ascii=False, indent=1),
-                               encoding="utf-8")
+        import eventstore
+        eventstore.commit([{"type": "upsert_file", "file": target_file.name, "units": file_units}])
     except Exception as e:
         return {"ok": False, "error": "writeback_failed", "message": str(e)[:120]}
     return {"ok": True, "unit_id": target.get("id"), "verdict": verdict,
@@ -166,22 +166,17 @@ def correct(question: str, correct_answer: str, *, old_unit_id: str = "") -> dic
     new = capture(f"{question} {correct_answer}", kind="correction",
                   trigger=[question, correct_answer[:80]], tags=["correction"])
     if old_unit_id:
-        p = paths.archive_file()
-        archived = []
-        if p.exists():
-            try:
-                loaded = json.loads(p.read_text(encoding="utf-8"))
-            except Exception as e:
-                # archive 损坏时严禁按空列表重写（会抹掉全部归档），停止并报告。
-                return {"corrected": False, "error": "archive_corrupt_refuse_write",
-                        "detail": str(e), "archived": None}
-            if not isinstance(loaded, list):
-                return {"corrected": False, "error": "archive_invalid_shape", "archived": None}
-            archived = loaded
-        if not any(a.get("id") == old_unit_id for a in archived):
-            archived.append({"id": old_unit_id, "reason": correct_answer[:200],
-                             "superseded_by": new["unit_id"], "ts": _now()})
-            p.write_text(json.dumps(archived, ensure_ascii=False, indent=1), encoding="utf-8")
+        import eventstore
+        def _archive(entries):
+            if not isinstance(entries, list):
+                raise ValueError("archive_invalid_shape")
+            if any(a.get("id") == old_unit_id for a in entries):
+                return None
+            return entries + [{"id": old_unit_id, "reason": correct_answer[:200],
+                               "superseded_by": new["unit_id"], "ts": _now()}]
+        r = eventstore.mutate("archive.json", _archive)
+        if not r.get("ok"):
+            return {"corrected": False, "error": r.get("error"), "archived": None}
     return {"corrected": True, "new_unit_id": new["unit_id"], "archived": old_unit_id or None}
 
 

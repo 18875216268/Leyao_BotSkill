@@ -165,7 +165,8 @@ def ingest(units: list[dict], source: str, filename: str, *,
             pass
 
     if not dry_run:
-        out.write_text(json.dumps(normalized, ensure_ascii=False, indent=1), encoding="utf-8")
+        import eventstore
+        eventstore.commit([{"type": "upsert_file", "file": filename, "units": normalized}])
 
     return {"ok": True, "written": len(normalized), "skipped": skipped,
             "near_duplicates": near_dups, "filename": filename, "source": source,

@@ -257,3 +257,8 @@
 
 ## v3.8.0（2026-12-12）终审证据链补强
 - eval 新增 reason 字面契约断言（78→79）；变异测试脚本与结果落盘可复现。
+
+## v4.0.0（2026-12-12）阶段B全量事件化 · 七环闭环
+- 新增 eventstore：append-only 事件日志、锁内读改写、纯函数投影、os.replace 原子落盘、schema upcast、全量重放。
+- 新增 evolution_bridge：feedback→credit 桥接、disable 的 undo 回滚。
+- 五写者改走事件通道；archive 三写者锁内读改写根治并发丢失；打分链未改。

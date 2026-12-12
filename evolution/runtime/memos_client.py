@@ -58,11 +58,11 @@ def cmd_execute(args) -> int:
 
 def cmd_feedback(args) -> int:
     fb = {"query": args.query, "verdict": args.verdict, "note": args.note or "",
-          "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+          "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+          "unit_id": getattr(args, "unit_id", None) or ""}
+    import eventstore
+    eventstore.commit([{"type": "feedback_append", "entry": fb}])
     out = paths.feedback_file()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(fb, ensure_ascii=False) + "\n")
     print(json.dumps({"ok": True, "written": str(out), "verdict": args.verdict,
                       "distill_needed": args.verdict == "reject" and bool(args.note)},
                      ensure_ascii=False))
@@ -71,9 +71,8 @@ def cmd_feedback(args) -> int:
 
 # ---------- 蒸馏（纠错 → 新单元 + 归档）----------
 
-def _load_all_units() -> tuple[list[dict], dict[str, Path]]:
+def _load_all_units() -> list[dict]:
     units: list[dict] = []
-    origin: dict[str, Path] = {}
     inbox = paths.inbox_dir()
     if inbox.exists():
         for f in sorted(inbox.glob("*.json")):
@@ -88,10 +87,9 @@ def _load_all_units() -> tuple[list[dict], dict[str, Path]]:
                     if not isinstance(u, dict):
                         continue
                     units.append(u)
-                    origin[unit_id(u)] = f
             except Exception:
                 continue
-    return units, origin
+    return units
 
 
 def _find_targets(query: str, units: list[dict], k: int = 3) -> list[dict]:
@@ -148,7 +146,7 @@ def cmd_distill(args) -> int:
             continue
         if fb.get("verdict") == "reject" and (fb.get("note") or "").strip():
             pending.append(fb)
-    units, _ = _load_all_units()
+    units = _load_all_units()
     archived_ids = recall._archived_ids()
     done_path = paths.distilled_file()
     done_sigs: set[str] = set()
@@ -219,28 +217,20 @@ def cmd_distill(args) -> int:
                     continue
                 seen.add(sig)
                 merged.append(u)
-            done_path.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
+            import eventstore
+            eventstore.commit([{"type": "upsert_file", "file": done_path.name, "units": merged}])
         if archived:
-            apath = paths.archive_file()   # 与 session.correct() / disable 共用单一归档文件
-            existing_a = []
-            if apath.exists():
-                try:
-                    loaded = json.loads(apath.read_text(encoding="utf-8"))
-                except Exception:
-                    # 归档损坏时拒绝写入，避免抹掉全部历史（与 disable/correct 一致）。
-                    print(json.dumps({"ok": False, "error": "archive_corrupt_refuse_write",
-                                      "msg": "archive.json 解析失败，未写入，请人工修复"},
-                                     ensure_ascii=False))
-                    return 1
-                if not isinstance(loaded, list):
-                    print(json.dumps({"ok": False, "error": "archive_invalid_shape"},
-                                     ensure_ascii=False))
-                    return 1
-                existing_a = loaded
-            known = {a.get("id") for a in existing_a}
-            apath.write_text(json.dumps(
-                existing_a + [a for a in archived if a["id"] not in known],
-                ensure_ascii=False, indent=1), encoding="utf-8")
+            import eventstore
+            def _append(entries):
+                if not isinstance(entries, list):
+                    raise ValueError("archive_invalid_shape")
+                known = {a.get("id") for a in entries}
+                return entries + [a for a in archived if a.get("id") not in known]
+            r = eventstore.mutate("archive.json", _append)
+            if not r.get("ok"):
+                print(json.dumps({"ok": False, "error": r.get("error"),
+                                  "msg": "归档写入被拒绝，未抹档"}, ensure_ascii=False))
+                return 1
 
     reason = ("processed" if new_units else
               "no_target_matched" if unmatched else
@@ -282,6 +272,7 @@ def main() -> int:
     p_f.add_argument("query")
     p_f.add_argument("--verdict", choices=["adopt", "reject"], default="adopt")
     p_f.add_argument("--note", default="")
+    p_f.add_argument("--unit-id", default="", help="反馈目标单元id（adopt时驱动credit桥接）")
     p_f.set_defaults(fn=cmd_feedback)
 
     p_d = sub.add_parser("distill", help="纠错蒸馏")

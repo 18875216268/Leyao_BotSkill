@@ -157,6 +157,19 @@ python -S evolution/runtime/memos_client.py distill --dry-run
 python -S evolution/runtime/memos_client.py distill
 ```
 
+反馈带 `--unit-id` 时，adopt 反馈可由桥接器驱动 credit 记账（否则 adopt 仅作记录）；reject 仍由 distill 消费。
+
+## 进化层桥接与回滚（阶段B）
+
+```bash
+# 把带 unit_id 的 adopt 反馈桥接为 credit 记账（幂等，可重复执行）
+python -S evolution/runtime/evolution_bridge.py bridge-feedback
+# 撤销一次逻辑禁用（追加补偿事件，单元复活，不物理删历史）
+python -S evolution/runtime/evolution_bridge.py undo <unit_id>
+```
+
+写入统一经 `evolution/runtime/eventstore.py` 的 append-only 事件 + 原子投影；`events.jsonl` 为事件轨迹，不是可召回单元。
+
 ## 启动方式约定
 
 全包命令固化 `python -S`，跳过 site 初始化以降低启动开销。L3 引擎零外部 pip 依赖，`-S` 安全；若目标环境因 `.pth` / `sitecustomize` 注入导致模块找不到，去掉 `-S` 重试即可（等价回退，不改代码）。Windows 下 shebang 不生效，必须在调用处写 `-S`。L2 执行器所需第三方依赖及安装见 `version/MAINTENANCE.md` §3。
