@@ -765,7 +765,7 @@ def eval_architecture():
 
     # 14) recall 输出契约（正常命中 + harvest 分支非空 unit_id）
     hits = recall.search("客户欠款", 3)
-    normal_ok = bool(hits) and all(all(k in h for k in ("pool_id", "payload", "unit_id", "score", "read_path"))
+    normal_ok = bool(hits) and all(all(k in h for k in ("pool_id", "payload", "unit_id", "score", "read_path", "execute", "reason"))
                                    for h in hits)
     # 回链探针：导航类单元命中后 read_path 指向包内真实文件（两级跳转第一跳）
     root_dir = Path(__file__).resolve().parents[2]
@@ -779,7 +779,7 @@ def eval_architecture():
     try:
         importlib.reload(recall)
         fh = recall.search("客户欠款", 3)
-        harvest_ok = all(h.get("unit_id") and "pool_id" in h for h in fh)
+        harvest_ok = all(all(k in h for k in ("unit_id", "pool_id", "execute", "read_path", "reason")) for h in fh)
         add("闭环:recall输出契约", normal_ok and harvest_ok,
             f"normal={len(hits)} harvest={len(fh)}")
     finally:
@@ -876,10 +876,12 @@ def eval_doc_purity():
               "乐药种子库", "乐药种子v1222", "zhixiaobo", "evidence/", "results/source/",
               "采集/", "MemOS", "已做过的逆向", "复测证据", "非本包内置",
               "processor/", "~/.codebuddy", "~/.workbuddy", "本机实测", "已实测存在",
-              "（已装", "TEST_REPORT.md")
-    # 原则文档必须列举禁用词，属守门自身声明，显式排除
-    docs = [f for f in root.rglob("*.md")
-            if "_backup" not in f.as_posix() and f.name != "PRINCIPLES.md"]
+              "（已装", "TEST_REPORT.md", "结果交付区/", "任务执行区/", "04-归档区/",
+              "开发工作区", "app.js", "chunk ")
+    # 原则文档必须列举禁用词，属守门自身声明，显式排除；文本文档全部纳入扫描
+    docs = [f for f in root.rglob("*")
+            if f.is_file() and f.suffix in (".md", ".txt")
+            and "_backup" not in f.as_posix() and f.name != "PRINCIPLES.md"]
     hits = []
     for f in docs:
         for i, line in enumerate(f.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):

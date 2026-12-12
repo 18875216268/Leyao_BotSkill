@@ -42,7 +42,7 @@ CREDENTIALS = {
 }
 
 
-# 这些包 import 极贵（实测 requests 512ms、openpyxl 739ms），默认改用 find_spec 探测；
+# 这些包 import 开销大，默认改用 find_spec 探测；
 # tkinter 例外：可能 find_spec 成功却 import 失败（缺 Tcl/Tk DLL），必须真实导入才能确认。
 IMPORT_PROBE = {"tkinter"}
 

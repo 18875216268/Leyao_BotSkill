@@ -68,7 +68,7 @@
 ```
 - `token`：由调用方通过 `--token`/`PMS_TOKEN`/`--state-file` 传入（子包不登录、不读父凭证仓库）
 - `buildTime`：前端构建时刻字符串（源码 `79851.D()` 注入）；由 `--build-time` 可选传入，默认 `2026-11-17 18:42:50`；若 token 有效却 40006/40007，请调用方提供其页面当前 buildTime
-- **源码已确认的注入逻辑**（app.js module 79851，此前 ⚠️ 现已攻克）：
+- **已确认的注入逻辑**：
   - `token` 来源 `T()` = `vuex getters.token || sessionStorage.getItem("token")`
   - `D()` 同时把 token 写入 **body 和 header**；body 每个 string 参数做 `.trim()`
   - `/operation-service/` 前缀额外注入 header `Authorization: Bearer <token>`（三板块促销接口均属此类）

@@ -70,7 +70,7 @@
 ```
 - `token`：由调用方通过 `--token`/`PMS_TOKEN`/`--state-file` 传入（子包不登录、不读父凭证仓库）
 - `buildTime`：前端构建时刻字符串（源码 `79851.D()` 注入）；由 `--build-time` 可选传入，默认 `2026-11-17 18:42:50`；若 token 有效却 40006/40007，请调用方提供其页面当前 buildTime
-- **源码已确认的注入逻辑**（app.js module 79851，此前 ⚠️ 现已攻克）：
+- **已确认的注入逻辑**：
   - `token` 来源 `T()` = `vuex getters.token || sessionStorage.getItem("token")`
   - `D()` 同时把 token 写入 **body 和 header**；body 每个 string 参数做 `.trim()`
   - `/operation-service/` 前缀额外注入 header `Authorization: Bearer <token>`（三板块促销接口均属此类）
@@ -120,7 +120,7 @@
 1. POST `/pms_operation/web/coupon/couponStatisticsTable/pv1070`（明细表）和 `couponStatisticsTotal/pv1070`（汇总卡），body = 统计模板（见 03 文档）
 2. 表字段 `couponName`/`taxAmount`/`orderNum`/`discount` 等
 
-##### 6. 统一错误码表（源码 module 79851 `S`，已确认）
+##### 6. 统一错误码表（已确认）
 | code | 含义 | Agent 处理 |
 |---|---|---|
 | 40001 | 成功 | 正常读 data（不是错误） |
@@ -172,7 +172,7 @@
 ---
 
 
-#### 3. 筛选项详解（控件类型 100% 源码确认 + 实测）
+#### 3. 筛选项详解（控件类型与取值已确认）
 
 | 筛选项（界面） | 控件类型 | API 字段 | 默认值 | 数据源/接口 |
 |---|---|---|---|---|
@@ -318,7 +318,7 @@
 ```
 - 新增：`POST /operation-service/promotion-activity/add/v100` → `data=<新活动ID>`
 
-##### 5.2 校验规则（源码 `formError` + 实测报错）
+##### 5.2 校验规则
 | 字段 | 校验 | 报错 |
 |---|---|---|
 | activityName | 必填、≤20字 | "请填写" / `40004 size must be between 0 and 20` |
@@ -366,13 +366,13 @@
 
 **⑤ 端到端闭环实测**：创建（`add` `40001`）→ 查列表（`page` 过滤 `activityName=ai测试`）→ 详情（`detail` 得 `editable/canEnd`）→ 结束（`finish` `40001`）→ 复查 `canEnd=false/editable=false`。**注意**：`update/v100` 实测 404（该端点不存在），活动"编辑"不走独立 update 接口，勿臆造。
 
-##### 5.6 穷尽逆向补记（2026-12-09 二轮，真实 UI 抓包 + 前端 chunk 源码）
-> 证据：`pms-static.ysbang.cn/static/js/app.2c6982e4…js` 共 905 个 chunk；TMS 业务包 c34825/c48822/c94326 等；Playwright 真实登录态逐界面点击抓 250 条流量。
+##### 5.6 穷尽接口补记（真实 UI 抓包核验）
+> 依据：真实登录态逐界面流量核验，覆盖 TMS 业务路径。
 
-**⑥ 编辑活动的真实接口（纠正⑤的"不臆造"结论——不是没有，是拆成了 2 个专用接口）**：
+**⑥ 编辑活动的接口（拆分为 2 个专用接口）**：
 - 列表点"编辑" → 前端调 `detail/v100`（body 加 `pageNo/pageSize/includeBaseInfo:true`）加载表单，不写库。
 - 表单内改**单盒补贴金额** → `POST /operation-service/promotion-activity/modify-config-subsidy-per-box/v100`
-  - 必填（源码 c48822 + 实测 40004 确证）：`activityId`、`configRowId`(商品/活动行 id)、`activityScopeType`(1按商品/2按活动)、`discountPerUnit`(新单盒补贴)、`providerId`、`wholesaleId`、`subsidyPlanId`；按商品时附 `erpCode`。
+  - 必填：`activityId`、`configRowId`(商品/活动行 id)、`activityScopeType`(1按商品/2按活动)、`discountPerUnit`(新单盒补贴)、`providerId`、`wholesaleId`、`subsidyPlanId`；按商品时附 `erpCode`。
   - 校验：`wholesaleId` 须 parseInt 成功，否则前端报"活动ID格式不正确"；响应 `noDefaultErrorMsg`。
 - 表单内改**备注** → `POST /operation-service/promotion-activity/update-remark/v100`，必填 `activityId`（**不是 `id`**，实测缺 activityId 报 40004）+ `remark`。
 - 执行器 action：`modify_subsidy` / `update_remark`。
@@ -458,7 +458,7 @@
 - **token 来源**：调用方传入（`--token`/`PMS_TOKEN`/`--state-file`）
   - **实测**：凭证 token 可直接调用本文档所有接口（page/detail/add/finish/partial-finish/上传/导出等全部已用 `requests` 直调验证），**无需浏览器/CDP（直连）**。
   - ⚠️ 凭证缺失或 40006/40007 → 报错并请调用方提供新凭证
-- **buildTime**：前端构建时刻字符串，源码 `79851.D()` 写入 `params.buildTime`；由 `--build-time` 可选传入，默认 `2026-11-17 18:42:50`；异常时请调用方提供其页面当前值。
+- **buildTime**：前端构建时刻字符串，写入 `params.buildTime`；由 `--build-time` 可选传入，默认 `2026-11-17 18:42:50`；异常时请调用方提供其页面当前值。
 - **请求头**：`Content-Type: application/json`、`token:<TOKEN>`、`Authorization: Bearer <TOKEN>`、`origin/referer: https://pms.ysbang.cn`。
 - **成功码** `code="40001"`；分页 `data.list[] + data.count`；导出任务列表前端改写为 records/total。
 - 完整错误码见字段对照（§5）。
@@ -466,7 +466,7 @@
 ---
 
 
-#### 10. 枚举字典（源码+实测）
+#### 10. 枚举字典
 
 ##### 10.1 活动状态（`68155.c`）
 创建中 `0` / 待开始 `1` / 进行中 `2` / 已结束 `3` / 创建失败 `4`（列表筛选 1/2/3）。

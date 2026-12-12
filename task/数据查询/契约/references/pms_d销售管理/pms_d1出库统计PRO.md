@@ -424,7 +424,7 @@ def read_list(row):
 | 原边界 | 裁决 | 证据/处理 |
 |---|---|---|
 | `getSaleAreaInfoByAreaType/pv1740` 参数未确认 | **已闭环** | 源码是筛选面板“区域”控件的真实调用；选“一环区域”请求体为 `{providerId:<当前账号公司id>,warehouseId:"",areaTypeList:[1]}` → `40001`。 |
-| `/operateSale/getDrugInfoByDrugCode/v483` 当前 host 404 | **不适用，已移出主链路** | 该接口只是共享 API 模块导出别名 `Nx`，本页 chunk 与抓包无调用点；不纳入出库统计 PRO 契约。 |
+| `/operateSale/getDrugInfoByDrugCode/v483` 当前 host 404 | **不适用，已移出主链路** | 该接口仅共享模块导出别名，本页无调用点；不纳入出库统计 PRO 契约。 |
 | 当前导出任务均 `fileStatus=0` | **契约已闭环，终态按轮询确定** | 实测提交时 `estimateTime` 约 3 天后，但它只是服务端队列预估，不是固定完成时间。应持续轮询 `task/pv583`，以 `fileStatus=1 && url` 为完成条件，可能提前完成。生产 `Cu()` 恒 false，前端阈值覆盖不可用；异步提交、任务列表、进行中密码报错均实测。 |
 | 终态密码/下载/解密用共享 `type=58` 样本 | **已闭环** | 共享任务中心机制与出库统计相同；已完成任务真实 API 密码、zip 下载、内层 Office 解密、xlsx 校验均通过。 |
 | 30 秒打码仅源码 | **已闭环** | 真实 UI 点击“查看”后显示 32 位密码，31 秒后变为 `********`；密码 API 与 `updatePasswordNum` 真实调用，任务列表响应用于显示已完成任务。 |

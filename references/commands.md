@@ -20,7 +20,7 @@ python -S evolution/register/sync_pool.py --dry-run   # 先预览
 python -S evolution/register/sync_pool.py             # 落 inbox
 ```
 
-## 问 OS（语义摘要 + 执行器路径 + pool_id；未命中带 evidence）
+## 问 OS（语义摘要 + 执行器路径 + pool_id + reason；未命中带 evidence）
 
 ```bash
 python -S evolution/runtime/memos_client.py recall "本月出库金额口径"

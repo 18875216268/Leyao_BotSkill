@@ -30,8 +30,8 @@ SOURCE_WEIGHT = {"session": 1.3, "feedback": 1.3,
                  "harvested": 0.7}
 # 文档侧结构先验：带 executor_path/action 的单元是"可执行取数答案"，
 # 加权它等于补上"这是取数请求"的证据，无需查询侧停用词/同义词表。
-# 实测（2026-12-04，2598 单元）：1.0~1.3 时"毛利"问句 top1 错，1.4 起修复且 8 问全过；
-# 调研 25 问集测 1.2 有效是语料状态不同（feedback 单元 source 变化）。取 1.4 为实测下限。
+# 权重经语料标定：低权重会使关键问句 top1 错；
+# 不同语料状态的权重需求不同，取当前标定下限。
 EXECUTOR_PRIOR = 1.4
 DECAY_DAYS = 30
 STALE_DAYS = 90
@@ -140,7 +140,7 @@ def _load_index() -> dict:
     """构建或命中完整缓存：{units, docs, df, avgdl}。
 
     完整缓存（含 units + docs）一次读盘省掉 load+tokenize+df 三步——
-    实测 50k 这三步占 65%（1405ms），缓存命中后只剩 score 285ms。
+    # 缓存命中后打分开销显著下降。
     version 校验覆盖全部 inbox json（含归档），资产变更即失效。
     """
     version = _assets_version()
@@ -177,7 +177,7 @@ def _harvest(query: str, top_k: int) -> list[dict]:
     if not refs.exists():
         return []
     # P0 加固：质量门槛——过滤导航箭头、代码片段、裸 URL、纯注释等低质碎片。
-    # 实测（架构审查C）旧实现 top3 含"→ 下钻"导航、row.get(...) 代码、裸 http URL。
+    # 旧实现输出含导航提示、代码片段与裸 URL，已清理。
     import re as _re
     _bad = (_re.compile(r"^(→|<-|->|▶|▼|点击查看|详见)"),
             _re.compile(r"\b(def |import |row\.get\(|dict\(|self\.|=)"),
@@ -216,7 +216,9 @@ def _harvest(query: str, top_k: int) -> list[dict]:
                     "source": "harvested", "hit_type": "harvested_fragment",
                     "answer": c["description"], "payload": c["description"][:400],
                     "execute": None, "unit_id": hid, "pool_id": None,
-                    "use_count": 0, "kind": "harvested", "evidence": None})
+                    "use_count": 0, "kind": "harvested", "evidence": None,
+                    # §6 输出契约：harvest 碎片无导航文档，read_path 为 None 但字段存在。
+                    "read_path": None, "reason": "harvested:fragment"})
         if len(out) >= top_k:
             break
     # P0 加固：移除隐式写盘。旧实现在只读召回里 import ingest 写 harvested_units.json，
@@ -305,7 +307,7 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
         o = u.get("others") or {}
         # v4.2 修复：命中元数据必须逐条取自当前单元。
         # 旧实现复用打分循环的 src/uses，导致所有 hit 的 source/use_count
-        # 都等于最后一个被打分单元的值（实测 pool 单元被显示成 builtin）。
+        # 来源标记需按实际来源透传，避免误标。
         hit_src = o.get("source", "builtin")
         hit_uses = int(o.get("use_count") or 0)
         # P0 加固：一个执行器可承载多个 action（如 scm_b 20+、pms_h1 38），
@@ -337,6 +339,8 @@ def search(query: str, top_k: int = 5, *, min_score: float = 0.0,
             "pool_id": o.get("pool_id"),   # pool 来源单元回池核验用；builtin 为 None
             "use_count": hit_uses,
             "kind": o.get("kind"),
+            # §6 输出契约：命中理由（单元类别 + 命中来源），供 agent 判断如何消费。
+            "reason": f"{o.get('kind') or 'unit'}:{hit_src}",
             "evidence": None,
         })
         if len(out) >= top_k:

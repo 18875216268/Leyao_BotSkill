@@ -148,7 +148,7 @@
 
 #### 3. 筛选项详解（控件类型 100% 源码确认 + 前端实测）
 
-数据源 `U()` 默认值 + `MultiOrSingleSelector`/`SearchGoods`/`SearchUser`/`DatePicker` 组件（chunk 83250）。
+数据源 `U()` 默认值 + `MultiOrSingleSelector`/`SearchGoods`/`SearchUser`/`DatePicker` 组件。
 
 | 筛选项 | 控件类型 | 传参字段 | 默认值 | 数据源/接口 | 交互 |
 |---|---|---|---|---|---|

@@ -247,7 +247,7 @@
 | `6` | 未销售（`UN_SALE`，2026-11-17 前端源码 `Pe.UN_SALE=6` 补录；页面状态下拉是否展示待确认） | — |
 | 不带 | 返回全部 | 16023 |
 
-> **前端源码常量（2026-11-17 Scrapling 逆向 chunk 99623）**：`Pe={DOING:5, TO_START:0, off_SALE:3, off_SALE_STOCK_OUT:4, UN_SALE:6}`；状态筛选选项 `Ee` 含"进行中/待开始/已下架/缺货下架/未销售"五项。
+> **状态枚举常量**：`DOING:5, TO_START:0, off_SALE:3, off_SALE_STOCK_OUT:4, UN_SALE:6`；状态筛选项含"进行中/待开始/已下架/缺货下架/未销售"五项。
 > **PMS 只有上架/下架两态**：`ACTIVITY_STATUS_TEXT={5:'上架',3:'下架'}`、`ACTIVITY_STATUS_UPDATE_CODES={5:[2,0],3:[1]}`，**不存在"结束/终态"码**（`7`=已结束属 SCM 枚举）。
 > **与 SCM 勿混**：SCM `status` = `0`进行中/`4`已下架/`7`已结束（见 SCM《商品列表（自营）》契约 §2.1.4）。
 
