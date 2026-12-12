@@ -210,3 +210,18 @@
 - 交付前两轮严格审计：三路+两路多代理交叉复验，修复前后 A/B 18/18 PASS；召回补「改价格/改单体价」近义问法，核心正例 top1 零退化。
 
 > 补记（2026-12-11）：上文历史段「verdict 三种」为当时状态；现为四种（含 empty_query），以 references/commands.md 为准。
+
+## v3.1.3（2026-12-12）榫卯改造阶段A落地
+- A1 写者路径单点化：6 类文件名（inbox/archive/feedback/distilled/session/index_cache）收敛到 `resources/paths.py` 统一函数；写者侧全改、读侧 recall 冻结锚不动。
+- A2 逻辑删除工具：新增 `evolution/runtime/disable.py`，tombstone 写 archive.json（本工具的过滤真相）、不物理删、无孤儿、可复活；幂等/不存在/dry_run/歧义全过。
+- A3 schema_version 加性字段：经 ingest.normalize 唯一漏斗落盘，不参与 unit_id、存量不回填。
+- 打分链 recall.py(abd1e343)/core.py 逐字节未变 → 召回零差异（结构性保证）。eval 64→78（+11 删后断言 +3 版本断言），独立盲测六维通过。
+
+## v3.2.0（2026-12-12）质量审查修复轮 + 版本号纪律
+- 版本号纪律：PRINCIPLES.md §8.1 确立"每次变更必升版本"，三段语义（破坏兼容=大版本/加性兼容=小版本/不改行为=补丁）。曾误将加性治理升为补丁 3.1.4，已更正为小版本 3.2.0（3.1.4 撤销、从未发布）。
+- 高危修复：`paths.inbox_file()` 增加纯 basename 校验，阻断 `../` 与绝对路径逃逸用户区（ingest --as 外部参数可触发，已实测）。
+- 数据安全：`disable()` 遇 archive.json 解析失败改为停止写入（原静默按空列表重写会抹档）；空 ident 显式拒绝；非字符串 description 在子串匹配与切片两路径均安全跳过（不崩）。
+- 死代码清理：session.py ARCHIVE_FILE、memos_client.py origin；死变量残留（memos:138 inbox）已清。
+- 注释订正：paths 写者侧收敛表述、disable"过滤真相非唯一真相"、ingest upcast 未实现说明。
+- 独立复验发现 P1 残留（非字符串 description 在精确 id 命中的切片处仍崩）已修：切片前判类型+unit_id 异常捕获。
+- 全门禁 eval 78/78 strict 75/75、建索引/integrity/ALIGNED 全过，路径逃逸/抹档/P1 实测通过。

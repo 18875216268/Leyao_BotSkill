@@ -25,7 +25,6 @@ from ingest import normalize, ingest, unit_id  # noqa: E402
 from resources import paths  # noqa: E402
 
 SESSION_FILE = paths.session_file().name
-ARCHIVE_FILE = paths.archive_file().name
 
 
 def _now() -> str:

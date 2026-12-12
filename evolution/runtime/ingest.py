@@ -23,9 +23,10 @@ from resources import paths
 
 DEDUP_THRESHOLD = 0.58   # 近重复阈值（近重复显著高于独立口径，经语料标定）
 
-# A3 单元结构版本：落盘时随单元携带，为未来事件化 v2 的 upcast 提供锚点。
+# A3 单元结构版本：落盘时随单元携带，为未来事件化 v2 的 upcast 预留锚点。
 # 当前结构（description/trigger/payload/tags/others）= "1.0"。
-# 新代码读到无此字段的旧单元按 "1.0" 处理；读到更高版本走对应 upcast（未来实现）。
+# 无此字段的旧单元按 "1.0" 语义读取；upcast 分派尚未实现（属阶段B），
+# 外部传入更高版本目前原样透传，读取侧不据此改变行为。
 SCHEMA_VERSION = "1.0"
 
 

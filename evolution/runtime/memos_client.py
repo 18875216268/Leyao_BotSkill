@@ -148,7 +148,7 @@ def cmd_distill(args) -> int:
             continue
         if fb.get("verdict") == "reject" and (fb.get("note") or "").strip():
             pending.append(fb)
-    units, origin = _load_all_units()
+    units, _ = _load_all_units()
     archived_ids = recall._archived_ids()
     done_path = paths.distilled_file()
     done_sigs: set[str] = set()

@@ -77,11 +77,19 @@ def backup_dir() -> Path:
     return user_home() / "_backup"
 
 
-# ---- 写者统一取路径入口（A1：文件名知识只在此处出现一次） ----
-# 说明：recall.py 的 archive 读取路径保留其既有字面量（架构守门 #10 要求
-# recall 源码含 archive.json，且 recall 属冻结锚，不在 A1 改动范围）。
+# ---- 写者统一取路径入口（A1：写者侧文件名在此收敛） ----
+# 说明：读侧仍有历史字面量（recall.py 的 archive.json / feedback.jsonl、
+# resources/migrate_userarea.py 的 index.json 等），因 recall 属冻结锚且
+# 架构守门 #10 要求其含 archive.json，故读侧保留；本入口覆盖全部写者。
 def inbox_file(name: str) -> Path:
-    """inbox 下具名文件：写者不再各自拼 inbox_dir()/文件名。"""
+    """inbox 下具名文件：写者不再各自拼 inbox_dir()/文件名。
+
+    安全约束：name 必须是纯 basename（不含路径分隔符、不为 '.'/'..'、非绝对），
+    防止 ingest --as 等外部参数借 ../ 或绝对路径逃出用户区 inbox。
+    """
+    p = Path(name)
+    if (not name) or p.name != name or name in (".", "..") or p.is_absolute():
+        raise ValueError(f"inbox_file: 非法文件名(须为纯basename): {name!r}")
     return inbox_dir() / name
 
 

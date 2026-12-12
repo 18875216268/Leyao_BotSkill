@@ -4,8 +4,10 @@
 
 设计要点（与榫卯原则 §3.1「删」一致）：
 - 不物理删除任何单元文件；只在单一归档 archive.json 追加 tombstone。
-- recall.load_units 以 archive.json 的 id 集合为唯一真相过滤，故本工具**不写**
-  来源单元；enabled=false 作为语义标记落在 tombstone，供未来事件化 v2 读取。
+- recall.load_units 有两路过滤：单元内 status/superseded_by（recall.py:44-46）
+  与 archive.json 的 id 集合（recall.py:53-62）；本工具走后者，故**不写**来源单元。
+  archive 是本工具使用的过滤真相（非系统唯一真相）；enabled=false 为语义标记，
+  供未来事件化 v2 读取。
 - 幂等：重复 disable 同一 id 不产生第二条 tombstone。
 - 不存在：返回 ok=False，不写盘、不抛异常。
 - 路径异常（相对 LEYAO_SEED_HOME）：由 resources.paths 抛 RuntimeError，不落盘。
@@ -65,14 +67,24 @@ def _scan_units():
 
 
 def _resolve(ident: str):
+    # 空 ident 会在单单元时子串命中全部、误禁用；显式拒绝。
+    if not ident or not isinstance(ident, str):
+        return None
     exact = []
     partial = []
     for u, f in _scan_units():
-        uid = u.get("id") or unit_id(u)
+        try:
+            uid = u.get("id") or unit_id(u)
+        except Exception:
+            # 异常单元（如 description 非字符串致 unit_id 失败）跳过，不参与禁用匹配。
+            continue
         if uid == ident:
             exact.append((u, f, uid))
-        elif ident in (u.get("description") or ""):
-            partial.append((u, f, uid))
+        else:
+            desc = u.get("description")
+            # description 非字符串时 `in` 会抛 TypeError，显式跳过。
+            if isinstance(desc, str) and ident in desc:
+                partial.append((u, f, uid))
     if exact:
         return exact[0]
     if len(partial) == 1:
@@ -98,21 +110,41 @@ def disable(unit_ident: str, *, reason: str = "", dry_run: bool = False) -> dict
         return {"ok": True, "already_disabled": True, "id": uid,
                 "written": False, "reason": "idempotent_no_duplicate"}
 
+    # description 可能是非字符串（脏单元）：切片前判类型，避免精确 id 命中时崩溃。
+    _desc = unit.get("description")
+    _desc = _desc[:120] if isinstance(_desc, str) else ""
     tomb = {"id": uid, "enabled": False, "status": "archived",
             "reason": (reason or "logical disable")[:200],
             "disabled_at": _now(), "source_file": origin.name,
-            "description": (unit.get("description") or "")[:120]}
+            "description": _desc}
     if dry_run:
+        # dry_run 不写盘，但若归档已损坏，提示"实际执行会失败"，避免预览误导。
+        _archive_ok = True
+        if archive_path.exists():
+            try:
+                _loaded = json.loads(archive_path.read_text(encoding="utf-8"))
+                _archive_ok = isinstance(_loaded, list)
+            except Exception:
+                _archive_ok = False
         return {"ok": True, "dry_run": True, "id": uid,
-                "tombstone": tomb, "written": False}
+                "tombstone": tomb, "written": False,
+                "archive_healthy": _archive_ok,
+                "warning": None if _archive_ok else "archive.json 损坏，实际执行将被拒绝"}
 
+    # archive 解析失败时严禁按空列表重写——那会抹掉全部既有归档。
+    # 停止并返回错误，交由人修复 archive.json 后重试。
     entries = []
     if archive_path.exists():
         try:
             loaded = json.loads(archive_path.read_text(encoding="utf-8"))
-            entries = loaded if isinstance(loaded, list) else []
-        except Exception:
-            entries = []
+        except Exception as e:
+            return {"ok": False, "error": "archive_corrupt_refuse_write",
+                    "detail": str(e), "written": False,
+                    "msg": "archive.json 解析失败，已停止写入以避免抹档，请人工修复后重试"}
+        if not isinstance(loaded, list):
+            return {"ok": False, "error": "archive_invalid_shape",
+                    "written": False, "msg": "archive.json 顶层非数组，停止写入"}
+        entries = loaded
     entries.append(tomb)
     archive_path.parent.mkdir(parents=True, exist_ok=True)
     archive_path.write_text(json.dumps(entries, ensure_ascii=False, indent=1),
