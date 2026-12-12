@@ -59,7 +59,7 @@ def cmd_execute(args) -> int:
 def cmd_feedback(args) -> int:
     fb = {"query": args.query, "verdict": args.verdict, "note": args.note or "",
           "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    out = paths.inbox_dir() / "feedback.jsonl"
+    out = paths.feedback_file()
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("a", encoding="utf-8") as f:
         f.write(json.dumps(fb, ensure_ascii=False) + "\n")
@@ -135,8 +135,7 @@ def _find_targets(query: str, units: list[dict], k: int = 3) -> list[dict]:
 
 def cmd_distill(args) -> int:
     """reject+note → 新单元 + 归档（不改原始文件，追加合并保历史）。"""
-    inbox = paths.inbox_dir()
-    fb_path = inbox / "feedback.jsonl"
+    fb_path = paths.feedback_file()
     if not fb_path.exists():
         print(json.dumps({"ok": True, "processed": 0, "reason": "no_feedback",
                           "msg": "无 feedback"}, ensure_ascii=False))
@@ -151,7 +150,7 @@ def cmd_distill(args) -> int:
             pending.append(fb)
     units, origin = _load_all_units()
     archived_ids = recall._archived_ids()
-    done_path = inbox / "distilled_units.json"
+    done_path = paths.distilled_file()
     done_sigs: set[str] = set()
     if done_path.exists():
         try:
@@ -222,7 +221,7 @@ def cmd_distill(args) -> int:
                 merged.append(u)
             done_path.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
         if archived:
-            apath = inbox / "archive.json"   # 与 session.correct() 共用单一归档文件
+            apath = paths.archive_file()   # 与 session.correct() / disable 共用单一归档文件
             existing_a = []
             if apath.exists():
                 try:

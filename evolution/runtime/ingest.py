@@ -23,6 +23,11 @@ from resources import paths
 
 DEDUP_THRESHOLD = 0.58   # 近重复阈值（近重复显著高于独立口径，经语料标定）
 
+# A3 单元结构版本：落盘时随单元携带，为未来事件化 v2 的 upcast 提供锚点。
+# 当前结构（description/trigger/payload/tags/others）= "1.0"。
+# 新代码读到无此字段的旧单元按 "1.0" 处理；读到更高版本走对应 upcast（未来实现）。
+SCHEMA_VERSION = "1.0"
+
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -59,6 +64,9 @@ def normalize(unit: dict, source: str) -> dict:
         others.setdefault("use_count", 0)
 
     u["others"] = others
+    # A3：schema_version 随单元落盘，但不参与 unit_id（id 只依赖 description+trigger），
+    # 故对召回、去重、归档追溯零影响；旧单元无此字段按 "1.0" 兼容读取。
+    u.setdefault("schema_version", SCHEMA_VERSION)
     u["id"] = unit_id(u)
     return u
 
@@ -137,7 +145,7 @@ def ingest(units: list[dict], source: str, filename: str, *,
     if near_dedup:
         normalized, near_dups = _near_dedup(normalized)
 
-    out = inbox / filename
+    out = paths.inbox_file(filename)
     if merge and out.exists():
         try:
             existing = json.loads(out.read_text(encoding="utf-8"))

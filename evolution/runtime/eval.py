@@ -236,6 +236,157 @@ def eval_full_loop():
         restore()
 
 
+def eval_disable_no_orphan():
+    """A2 逻辑删除守门：disable 后 recall 真过滤、archive 唯一真相、无孤儿残留。
+
+    覆盖极端：重复禁用（幂等）、禁用不存在单元（不写盘）、路径异常（不落盘）。
+    """
+    _, ib, restore = _isolated_env()
+    try:
+        import importlib
+        import disable as dis
+        importlib.reload(dis)
+
+        # 两个来源各放一个单元：一个被禁用，一个引用它（验证无失效指针）
+        victim = {"description": "客户欠款口径：应收余额取dobill表", "trigger": ["客户欠款"],
+                  "tags": ["contract"], "others": {"source": "builtin"}}
+        vid = core.unit_id(victim)
+        (ib / "task_contracts.json").write_text(
+            json.dumps([{**victim, "id": vid}], ensure_ascii=False), encoding="utf-8")
+        ref = {"description": "引用客户欠款口径的补充单元", "trigger": ["客户欠款补充"],
+               "tags": [], "others": {"source": "builtin", "supersedes": vid}}
+        rid = core.unit_id(ref)
+        (ib / "pool_inject.json").write_text(
+            json.dumps([{**ref, "id": rid}], ensure_ascii=False), encoding="utf-8")
+
+        assert_before = any(vid == h["unit_id"] for h in recall.search("客户欠款", 5))
+
+        # 1) 正常禁用
+        r1 = dis.disable(vid, reason="口径变更")
+        add("删后:disable 落 tombstone", r1.get("ok") and r1.get("written")
+            and not r1.get("physical_delete"),
+            f"r={r1}")
+        arch = json.loads((ib / "archive.json").read_text(encoding="utf-8"))
+        tomb = [a for a in arch if a.get("id") == vid]
+        add("删后:archive 唯一真相(enabled=false)",
+            len(tomb) == 1 and tomb[0].get("enabled") is False
+            and tomb[0].get("status") == "archived",
+            f"tomb={tomb}")
+        live_ids = {u.get("id") or core.unit_id(u) for u in recall.load_units()}
+        add("删后:load_units 真过滤", vid not in live_ids,
+            f"victim_in_live={vid in live_ids} live={len(live_ids)}")
+        after_hits = [h["unit_id"] for h in recall.search("客户欠款", 5)]
+        add("删后:search 真过滤", assert_before and vid not in after_hits,
+            f"before={assert_before} after_hits={after_hits}")
+        # 无孤儿定义（软删除语义）：
+        #  (a) 无「幽灵墓碑」——archive 中每个 id 都能在 inbox 物理找到对应单元；
+        #  (b) 无「失效指针」——存活单元的 supersedes/duplicate_of/superseded_by
+        #      指向的目标要么仍物理存在（软删保留历史，合法），不得指向从不存在
+        #      的 id；被禁用单元的指针保留是设计使然，不算孤儿。
+        physical_ids = set()
+        for f in ib.glob("*.json"):
+            if "archive" in f.name or f.name == "feedback.jsonl":
+                continue
+            try:
+                for x in json.loads(f.read_text(encoding="utf-8")):
+                    if isinstance(x, dict):
+                        physical_ids.add(x.get("id") or core.unit_id(x))
+            except Exception:
+                pass
+        ghost_tomb = [a.get("id") for a in arch if a.get("id") not in physical_ids]
+        add("删后:无幽灵墓碑", not ghost_tomb, f"ghost_tombstones={ghost_tomb}")
+        dangling = []
+        for u in recall.load_units():
+            o = u.get("others") or {}
+            for k in ("supersedes", "duplicate_of", "superseded_by"):
+                tgt = o.get(k)
+                if tgt and tgt not in physical_ids:
+                    dangling.append(((u.get("id")), k, tgt))
+            for tgt in (o.get("supersedes_all") or []):
+                if tgt not in physical_ids:
+                    dangling.append((u.get("id"), "supersedes_all", tgt))
+        add("删后:无失效指针", not dangling, f"dangling={dangling}")
+        # 来源文件物理仍在（不物理删）
+        src_still = vid in physical_ids
+        add("删后:来源不物理删除", src_still, f"source_still_has_victim={src_still}")
+        # 禁用单元的合法引用方（supersedes 指向它）仍可召回（软删保留历史）
+        ref_survives = any(rid == h["unit_id"] for h in recall.search("客户欠款补充", 5))
+        add("删后:引用方仍存活", ref_survives, f"ref_in_hits={ref_survives}")
+
+        # 2) 重复禁用：幂等，tombstone 不增
+        arch_n = len(json.loads((ib / "archive.json").read_text(encoding="utf-8")))
+        r2 = dis.disable(vid, reason="again")
+        arch_n2 = len(json.loads((ib / "archive.json").read_text(encoding="utf-8")))
+        add("删后:重复禁用幂等", r2.get("ok") and r2.get("already_disabled")
+            and not r2.get("written") and arch_n == arch_n2,
+            f"r2={r2} before={arch_n} after={arch_n2}")
+
+        # 3) 禁用不存在单元：不写盘
+        r3 = dis.disable("uNOTEXIST99999")
+        add("删后:禁用不存在单元不写盘",
+            (not r3.get("ok")) and not r3.get("written"), f"r3={r3}")
+
+        # 4) 路径异常：相对 HOME → paths 抛错，不落盘
+        old = os.environ.get("LEYAO_SEED_HOME")
+        os.environ["LEYAO_SEED_HOME"] = "relative/should/fail"
+        try:
+            threw = False
+            try:
+                importlib.reload(paths_mod_for_test())
+                dis.disable("anything")
+            except RuntimeError:
+                threw = True
+            add("删后:路径异常不落盘", threw, f"relative_home_raised={threw}")
+        finally:
+            if old is None:
+                os.environ.pop("LEYAO_SEED_HOME", None)
+            else:
+                os.environ["LEYAO_SEED_HOME"] = old
+            importlib.reload(paths_mod_for_test())
+            importlib.reload(dis)
+    finally:
+        restore()
+
+
+def paths_mod_for_test():
+    import resources.paths as P
+    return P
+
+
+def eval_schema_version():
+    """A3 守门：schema_version 随单元落盘但不扰动 id / 召回，旧单元兼容。"""
+    import ingest as ing
+    base = {"description": "客户欠款口径：应收余额取dobill表", "trigger": ["客户欠款"],
+            "tags": [], "others": {"source": "builtin"}}
+    uid_no_ver = core.unit_id(base)
+    with_ver = ing.normalize(dict(base), "builtin")
+    # 1) schema_version 落盘
+    add("版本:schema_version落盘", with_ver.get("schema_version") == ing.SCHEMA_VERSION,
+        f"schema_version={with_ver.get('schema_version')}")
+    # 2) 不参与 unit_id（有/无字段 id 相同）
+    with_ver_id = with_ver["id"]
+    stripped = dict(with_ver); stripped.pop("schema_version", None); stripped.pop("id", None)
+    add("版本:id不受schema_version影响",
+        with_ver_id == uid_no_ver == core.unit_id(stripped),
+        f"with={with_ver_id} plain={uid_no_ver}")
+    # 3) 旧单元（无字段）仍可召回 + 新单元同场不串味
+    _, ib, restore = _isolated_env()
+    try:
+        old = {**base, "id": uid_no_ver}                      # 无 schema_version
+        new_raw = {**base, "description": "客户欠款口径：应按不含税应收"}
+        new = ing.normalize(new_raw, "builtin")                # 有 schema_version，独立 id
+        new_id = new["id"]
+        assert new_id != uid_no_ver
+        (ib / "mix_units.json").write_text(
+            json.dumps([old, new], ensure_ascii=False), encoding="utf-8")
+        hits = recall.search("客户欠款", 5)
+        ids = {h["unit_id"] for h in hits}
+        add("版本:新旧单元同场召回", uid_no_ver in ids and new_id in ids,
+            f"hits={len(hits)} old={uid_no_ver in ids} new={new_id in ids}")
+    finally:
+        restore()
+
+
 def eval_version_sync():
     """L5 断裂点守门：三处版本必须一致。
 
@@ -960,6 +1111,8 @@ def main():
         eval_meta()
         eval_full_loop()
         eval_cross_batch_dedup()
+        eval_disable_no_orphan()
+        eval_schema_version()
         eval_architecture()
         eval_doc_purity()
         eval_entry_routing()

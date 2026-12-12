@@ -24,8 +24,8 @@ for _p in (HERE, str(ROOT)):
 from ingest import normalize, ingest, unit_id  # noqa: E402
 from resources import paths  # noqa: E402
 
-SESSION_FILE = "session_units.json"
-ARCHIVE_FILE = "archive.json"
+SESSION_FILE = paths.session_file().name
+ARCHIVE_FILE = paths.archive_file().name
 
 
 def _now() -> str:
@@ -34,7 +34,7 @@ def _now() -> str:
 
 def _load() -> list[dict]:
     """仅会话池（capture/correct 用）。"""
-    p = paths.inbox_dir() / SESSION_FILE
+    p = paths.session_file()
     if not p.exists():
         return []
     try:
@@ -131,7 +131,7 @@ def credit(unit_ident: str, verdict: str, *, note: str = "") -> dict:
 
     # 写回来源文件（可能是 task_contracts / pool_inject / distilled 等）
     if target_file is None:
-        target_file = paths.inbox_dir() / SESSION_FILE
+        target_file = paths.session_file()
     try:
         file_units = json.loads(target_file.read_text(encoding="utf-8"))
         for i, fu in enumerate(file_units):
@@ -167,7 +167,7 @@ def correct(question: str, correct_answer: str, *, old_unit_id: str = "") -> dic
     new = capture(f"{question} {correct_answer}", kind="correction",
                   trigger=[question, correct_answer[:80]], tags=["correction"])
     if old_unit_id:
-        p = paths.inbox_dir() / ARCHIVE_FILE
+        p = paths.archive_file()
         archived = []
         if p.exists():
             try:

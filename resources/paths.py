@@ -77,6 +77,35 @@ def backup_dir() -> Path:
     return user_home() / "_backup"
 
 
+# ---- 写者统一取路径入口（A1：文件名知识只在此处出现一次） ----
+# 说明：recall.py 的 archive 读取路径保留其既有字面量（架构守门 #10 要求
+# recall 源码含 archive.json，且 recall 属冻结锚，不在 A1 改动范围）。
+def inbox_file(name: str) -> Path:
+    """inbox 下具名文件：写者不再各自拼 inbox_dir()/文件名。"""
+    return inbox_dir() / name
+
+
+def archive_file() -> Path:
+    """唯一归档文件（correct / distill / disable 三写者共用）。"""
+    return inbox_file("archive.json")
+
+
+def feedback_file() -> Path:
+    return inbox_file("feedback.jsonl")
+
+
+def distilled_file() -> Path:
+    return inbox_file("distilled_units.json")
+
+
+def session_file() -> Path:
+    return inbox_file("session_units.json")
+
+
+def index_cache_file() -> Path:
+    return cache_dir() / "index.json"
+
+
 def ensure_userarea() -> None:
     """显式建三类分区（幂等）。POSIX mode=0700；Windows 靠 LocalAppData ACL，不强 chmod。"""
     kwargs: dict = {"parents": True, "exist_ok": True}
@@ -91,4 +120,6 @@ if __name__ == "__main__":
     print("\n".join(f"{k}={v()}" for k, v in (
         ("skill_root", skill_root), ("user_home", user_home), ("data", data_dir),
         ("inbox", inbox_dir), ("index", index_dir), ("cache", cache_dir),
-        ("backup", backup_dir))))
+        ("backup", backup_dir), ("archive", archive_file),
+        ("feedback", feedback_file), ("distilled", distilled_file),
+        ("session", session_file), ("index_cache", index_cache_file))))
